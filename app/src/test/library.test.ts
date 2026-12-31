@@ -5,7 +5,7 @@ import { readClippings } from '../lib/importers/clippings';
 import { readCsv } from '../lib/importers/csv';
 import { readHtml } from '../lib/importers/html';
 import { addHighlights, clearLibrary, editSource, libraryStore } from '../lib/library';
-import { clean } from '../lib/text';
+import { clean, siteName } from '../lib/text';
 import type { NewSource } from '../types';
 import { book } from './helpers';
 
@@ -99,4 +99,13 @@ test('Readwise CSV with quotes, commas and line breaks', () => {
   );
   expect(item).toMatchObject({ text: 'Say "hi",\nthen go', tags: ['a', 'b'] });
   expect(item?.source.kind).toBe('book');
+});
+
+test('Medium articles are called Medium, also on a publication’s own address', () => {
+  expect(siteName('https://medium.com/@sam/a-story-38995b0b3644')).toBe('Medium');
+  expect(siteName('https://sam.medium.com/a-story-38995b0b3644?source=x')).toBe('Medium');
+  expect(siteName('https://levelup.gitconnected.com/a-story-a14606b77c30')).toBe('Medium');
+  expect(siteName('https://www.nytimes.com/2026/12/31/world/a-story.html')).toBe('nytimes.com');
+  expect(siteName('https://notmedium.com/a')).toBe('notmedium.com');
+  expect(siteName('')).toBe('');
 });

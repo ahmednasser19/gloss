@@ -27,9 +27,16 @@ export const plural = (count: number, word: string) =>
 
 export const safeUrl = (url: MaybeText) => (url && /^https?:\/\//i.test(url) ? url : '');
 
+// Medium publications can have their own address, such as levelup.gitconnected.com.
+// Their articles still end in Medium's 12-character id.
+const MEDIUM_ARTICLE = /-[0-9a-f]{12}$/;
+
+// The site's name for people: "Medium", or an address such as "nytimes.com".
 export function siteName(url: string) {
   try {
-    return new URL(url).hostname.replace(/^www\./, '');
+    const { hostname, pathname } = new URL(url);
+    const isMedium = /(^|\.)medium\.com$/.test(hostname) || MEDIUM_ARTICLE.test(pathname);
+    return isMedium ? 'Medium' : hostname.replace(/^www\./, '');
   } catch {
     return '';
   }
