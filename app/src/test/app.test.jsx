@@ -1,0 +1,125 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, test } from 'vitest';
+import { addHighlights, clearLibrary, editHighlight, libraryStore } from '../lib/library.js';
+import { refreshReview, resetReview } from '../lib/review.js';
+import { toastStore } from '../lib/toast.js';
+import { book, openApp } from './helpers.jsx';
+
+const only = () => libraryStore.state.highlights[0];
+
+beforeEach(async () => {
+  await clearLibrary();
+  resetReview();
+  toastStore.setState(() => null);
+});
+
+test('an empty library explains how to start', async () => {
+  openApp();
+  expect(await screen.findByText('Start your library')).toBeTruthy();
+});
+
+test('every tab opens its screen', async () => {
+  await addHighlights([{ source: book('Dune'), text: 'Fear is the mind-killer', tags: ['quote'] }]);
+  const { user } = openApp();
+  const nav = await screen.findByRole('navigation', { name: 'Main' });
+  const titles = {
+    All: 'All highlights',
+    Favourites: 'Favourites',
+    '#quote': '#quote',
+    Settings: 'Settings',
+    Library: 'Library',
+  };
+  for (const [tab, title] of Object.entries(titles)) {
+    await user.click(within(nav).getByRole('link', { name: name => name.startsWith(tab) }));
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy();
+  }
+});
+
+test('opening a source shows its highlights', async () => {
+  await addHighlights([{ source: book('Dune', 'Frank Herbert'), text: 'Fear' }]);
+  const { user, router } = openApp();
+  await user.click(await screen.findByRole('link', { name: /Dune.*1 highlight/ }));
+  expect(await screen.findByRole('button', { name: 'Copy as Markdown' })).toBeTruthy();
+  expect(router.state.location.pathname).toMatch(/^\/source\//);
+});
+
+test('searching finds words in any field and ignores accents', async () => {
+  await addHighlights([
+    { source: book('Café'), text: 'one' },
+    { source: book('Dune'), text: 'two' },
+  ]);
+  const { user } = openApp();
+  await user.type(await screen.findByLabelText('Search everything'), 'cafe');
+  expect(await screen.findByText('1 result')).toBeTruthy();
+  expect(screen.queryByText('two')).toBeNull();
+});
+
+test('adding a highlight by hand', async () => {
+  const { user } = openApp();
+  await user.click(await screen.findByRole('button', { name: 'Add highlight' }));
+  await user.type(screen.getByLabelText('Passage'), 'A new passage');
+  await user.type(screen.getByLabelText('Book or article'), 'My Book');
+  await user.click(screen.getByRole('button', { name: 'Add' }));
+  expect(await screen.findByText('Highlight added')).toBeTruthy();
+  expect(only()).toMatchObject({ text: 'A new passage', color: 'yellow' });
+  await waitFor(() => expect(screen.queryByLabelText('Passage')).toBeNull());
+});
+
+describe('a highlight', () => {
+  beforeEach(() => addHighlights([{ source: book('Dune'), text: 'Fear', note: 'old' }]));
+
+  test('a note being written survives pressing the star and a sync', async () => {
+    const { user } = openApp('/all');
+    await user.click(await screen.findByRole('button', { name: 'Edit note' }));
+    await user.type(screen.getByLabelText('Note'), ' and new');
+    await user.click(screen.getByRole('button', { name: 'Favourite' }));
+    await editHighlight(only().id, { color: 'blue' });
+    expect(screen.getByLabelText('Note').value).toBe('old and new');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(only()).toMatchObject({ note: 'old and new', favorite: true, color: 'blue' });
+  });
+
+  test('tags can be edited', async () => {
+    const { user } = openApp('/all');
+    await user.click(await screen.findByRole('button', { name: 'Edit tags' }));
+    await user.type(screen.getByLabelText('Tags'), '#one, two, one');
+    await user.click(screen.getByRole('button', { name: 'Save tags' }));
+    expect(only().tags).toEqual(['one', 'two']);
+  });
+
+  test('deleting can be undone', async () => {
+    const { user } = openApp('/all');
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(only().text).toBe('Fear');
+  });
+
+  test('details of its source can be edited', async () => {
+    const { user } = openApp(`/source/${only().source_id}`);
+    await user.click(await screen.findByRole('button', { name: 'Edit details' }));
+    const title = screen.getByLabelText('Title');
+    await user.clear(title);
+    await user.type(title, 'Dune Messiah');
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    expect(await screen.findByRole('heading', { name: 'Dune Messiah' })).toBeTruthy();
+  });
+
+  test('can be reviewed', async () => {
+    refreshReview(libraryStore.state);
+    const { user } = openApp('/review');
+    await user.click(await screen.findByRole('button', { name: 'Show my note' }));
+    expect(screen.getByText('old')).toBeTruthy();
+    await user.keyboard('2');
+    expect(await screen.findByText('That’s today’s set')).toBeTruthy();
+    expect(only().review_step).toBe(1);
+  });
+});
+
+test('importing a file from Settings', async () => {
+  const { user } = openApp('/settings');
+  const csv = 'Highlight,Book Title\n"Hello, world",Greetings';
+  const file = new File([csv], 'readwise.csv', { type: 'text/csv' });
+  await user.upload(await screen.findByLabelText('Files to import'), file);
+  expect(await screen.findByText('1 highlight added')).toBeTruthy();
+  expect(only().text).toBe('Hello, world');
+});
