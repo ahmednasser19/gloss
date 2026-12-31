@@ -6,32 +6,49 @@ import { useState } from 'react';
 import { Button } from '../components/Button';
 import { primaryButton, textLink } from '../components/classes';
 import { EmptyState } from '../components/EmptyState';
-import { Note } from '../components/Note';
+import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { Passage } from '../components/Passage';
+import { ReviewCard } from '../components/ReviewCard';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { useLibrary } from '../hooks/useLibrary';
+import { useListening } from '../hooks/useListening';
 import { useIsPhone } from '../hooks/useMediaQuery';
 import { useShortcuts } from '../hooks/useShortcuts';
+import { hideWords } from '../lib/hiddenWords';
 import type { Library } from '../lib/library';
 import {
   addMoreToReview,
   goBackInReview,
   hideFromReview,
+  markForgotten,
   markReviewed,
+  type ReviewMode,
   remainingIds,
+  reviewModeStore,
   reviewStore,
+  setReviewMode,
 } from '../lib/review';
+import { canReadAloud } from '../lib/speech';
 import { plural } from '../lib/text';
 import { showToast } from '../lib/toast';
 import type { Highlight, Source } from '../types';
 
-const LONG_TEXT = 420;
+const MODES: { value: ReviewMode; label: string }[] = [
+  { value: 'read', label: 'Read' },
+  { value: 'remember', label: 'Remember' },
+];
+const SUBTITLES: Record<ReviewMode, string> = {
+  read: 'A few of your highlights to read again today',
+  remember: 'Fill in the hidden words from memory',
+};
+
 const SWIPE_DISTANCE = 90;
 const SWIPE_SPEED = 500;
 
 export function ReviewScreen() {
   const library = useLibrary();
   const set = useStore(reviewStore, value => value);
+  const mode = useStore(reviewModeStore, value => value);
   const total = set.ids.length;
 
   if (!total) return <NothingToReview hasHighlights={library.highlights.length > 0} />;
@@ -42,9 +59,11 @@ export function ReviewScreen() {
 
   return (
     <div className="mx-auto flex max-w-180 flex-col phone:min-h-[calc(100dvh-160px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
-      <PageHeader title="Review" subtitle="A few of your highlights to read again today" />
+      <PageHeader title="Review" subtitle={SUBTITLES[mode]}>
+        <SegmentedControl options={MODES} value={mode} onChange={setReviewMode} />
+      </PageHeader>
       <Progress position={set.done.length + 1} total={total} />
-      <CardStack highlight={highlight} source={source} isFirst={!set.done.length} />
+      <CardStack highlight={highlight} source={source} isFirst={!set.done.length} mode={mode} />
     </div>
   );
 }
@@ -78,19 +97,32 @@ interface CardStackProps {
   highlight: Highlight;
   source: Source;
   isFirst: boolean;
+  mode: ReviewMode;
 }
 
-function CardStack({ highlight, source, isFirst }: CardStackProps) {
+function CardStack({ highlight, source, isFirst, mode }: CardStackProps) {
   const [direction, setDirection] = useState<Direction>(1);
+  const [revealedId, setRevealedId] = useState('');
   const isPhone = useIsPhone();
+  const isReading = mode === 'read';
+  // Null as well when a passage is too short for gaps: then you just read it.
+  const parts = isReading ? null : hideWords(highlight.text);
+  const isRevealed = revealedId === highlight.id;
+  const isAsking = parts !== null && !isRevealed;
 
   const next = () => {
     setDirection(1);
     markReviewed(highlight);
   };
+  const forget = () => {
+    setDirection(1);
+    markForgotten(highlight);
+  };
+  const reveal = () => setRevealedId(highlight.id);
   const goBack = () => {
     if (isFirst) return;
     setDirection(-1);
+    setRevealedId('');
     goBackInReview();
   };
   const hide = () => {
@@ -102,7 +134,12 @@ function CardStack({ highlight, source, isFirst }: CardStackProps) {
     if (offset.x < -SWIPE_DISTANCE || velocity.x < -SWIPE_SPEED) next();
     else if (offset.x > SWIPE_DISTANCE || velocity.x > SWIPE_SPEED) goBack();
   };
-  useShortcuts({ ArrowRight: next, ArrowLeft: goBack });
+  const { isListening, toggleListening } = useListening(
+    `${highlight.text || highlight.note}\n${source.title}`,
+    isReading,
+    next,
+  );
+  useShortcuts({ ArrowRight: isAsking ? reveal : next, ArrowLeft: goBack });
 
   return (
     <>
@@ -117,53 +154,50 @@ function CardStack({ highlight, source, isFirst }: CardStackProps) {
             animate="center"
             exit="leave"
             transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-            drag={isPhone ? 'x' : false}
+            drag={isPhone && isReading ? 'x' : false}
             dragDirectionLock
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.6}
             onDragEnd={finishSwipe}
           >
-            <ReviewCard highlight={highlight} source={source} />
+            <ReviewCard
+              highlight={highlight}
+              source={source}
+              parts={parts}
+              isRevealed={isRevealed}
+            />
           </m.div>
         </AnimatePresence>
       </div>
       <div className="pt-5 phone:mt-auto">
-        <div className="grid grid-cols-[1fr_2fr] gap-2.5">
-          <Button isQuiet disabled={isFirst} onClick={goBack}>
-            Back
-          </Button>
-          <Button onClick={next}>Next</Button>
-        </div>
-        <div className="mt-2 text-center">
+        {parts && isRevealed ? (
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button isQuiet onClick={forget}>
+              Not yet
+            </Button>
+            <Button onClick={next}>I knew it</Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-[1fr_2fr] gap-2.5">
+            <Button isQuiet disabled={isFirst} onClick={goBack}>
+              Back
+            </Button>
+            <Button onClick={isAsking ? reveal : next}>{isAsking ? 'Show answer' : 'Next'}</Button>
+          </div>
+        )}
+        <div className="mt-2 flex flex-wrap justify-center gap-x-6">
+          {isReading && canReadAloud() && (
+            <button type="button" className={textLink} onClick={toggleListening}>
+              <Icon name={isListening ? 'stop' : 'sound'} />
+              {isListening ? 'Stop' : 'Listen'}
+            </button>
+          )}
           <button type="button" className={textLink} onClick={hide}>
             Don’t show this one again
           </button>
         </div>
       </div>
     </>
-  );
-}
-
-function ReviewCard({ highlight, source }: { highlight: Highlight; source: Source }) {
-  const { text, note, color } = highlight;
-  const passage = text || note;
-  const textSize = passage.length > LONG_TEXT ? 'text-[19px]' : 'text-[clamp(21px,2.6vw,27px)]';
-  return (
-    <article className="glass flex min-h-72 flex-col rounded-3xl px-9.5 py-9 phone:px-5.5 phone:py-6.5">
-      <Passage color={color} className={`leading-[1.62] ${textSize}`}>
-        {passage}
-      </Passage>
-      {text && note && <Note className="mt-5.5 text-[17px]">{note}</Note>}
-      <Link
-        className="mt-auto block pt-6.5 text-soft hover:underline"
-        to="/source/$sourceId"
-        params={{ sourceId: source.id }}
-        dir="auto"
-        draggable={false}
-      >
-        {[source.title, source.author].filter(Boolean).join(', ')}
-      </Link>
-    </article>
   );
 }
 

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { memo, useState } from 'react';
 import { deleteHighlights, editHighlight } from '../lib/library';
+import { drawShareCard } from '../lib/shareCard';
 import { safeUrl, siteName } from '../lib/text';
 import { copyText } from '../lib/toast';
 import type { Highlight, Source } from '../types';
@@ -12,6 +13,7 @@ import { NoteForm } from './NoteForm';
 import { Passage } from './Passage';
 import { PassageForm } from './PassageForm';
 import { type QuickAction, QuickActions } from './QuickActions';
+import { RelatedDialog } from './RelatedDialog';
 import { ShareDialog } from './ShareDialog';
 import { SourceImage } from './SourceImage';
 import { TagForm } from './TagForm';
@@ -39,7 +41,7 @@ export const HighlightCard = memo(function HighlightCard({
   onToggle,
 }: HighlightCardProps) {
   const [openForm, setOpenForm] = useState<FormName | null>(null);
-  const [openDialog, setOpenDialog] = useState<'share' | 'delete' | null>(null);
+  const [openDialog, setOpenDialog] = useState<'related' | 'share' | 'delete' | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
   const { id, text, note, color, tags, location } = highlight;
   const closeForm = () => setOpenForm(null);
@@ -89,13 +91,20 @@ export const HighlightCard = memo(function HighlightCard({
             highlight={highlight}
             source={source}
             onOpenForm={setOpenForm}
+            onFindRelated={() => setOpenDialog('related')}
             onShare={() => setOpenDialog('share')}
             onDelete={() => setOpenDialog('delete')}
           />
         )}
       </footer>
+      {openDialog === 'related' && <RelatedDialog highlight={highlight} onClosed={closeDialog} />}
       {openDialog === 'share' && (
-        <ShareDialog highlight={highlight} source={source} onClosed={closeDialog} />
+        <ShareDialog
+          label={text || note}
+          fileName="highlight.png"
+          draw={canvas => drawShareCard(canvas, highlight, source)}
+          onClosed={closeDialog}
+        />
       )}
       {openDialog === 'delete' && (
         <ConfirmDialog
@@ -181,11 +190,19 @@ interface ActionsProps {
   highlight: Highlight;
   source: Source;
   onOpenForm: (form: FormName) => void;
+  onFindRelated: () => void;
   onShare: () => void;
   onDelete: () => void;
 }
 
-function Actions({ highlight, source, onOpenForm, onShare, onDelete }: ActionsProps) {
+function Actions({
+  highlight,
+  source,
+  onOpenForm,
+  onFindRelated,
+  onShare,
+  onDelete,
+}: ActionsProps) {
   const { id, text, note, tags, favorite } = highlight;
   const origin = [source.title, source.author].filter(Boolean).join(', ');
   const actions: QuickAction[] = [
@@ -195,6 +212,7 @@ function Actions({ highlight, source, onOpenForm, onShare, onDelete }: ActionsPr
       label: tags.length ? 'Edit tags' : 'Add tags',
       onClick: () => onOpenForm('tags'),
     },
+    { icon: 'link', label: 'Find related', onClick: onFindRelated },
     { icon: 'copy', label: 'Copy', onClick: () => copyText(`${text || note}\n\n${origin}`) },
     { icon: 'share', label: 'Share as a picture', onClick: onShare },
     { icon: 'trash', label: 'Delete', isDanger: true, onClick: onDelete },

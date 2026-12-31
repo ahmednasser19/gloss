@@ -80,7 +80,7 @@ interface NavLinkProps extends Pick<LinkProps, 'to' | 'params'> {
 
 function NavLink({ to, params, icon, label, count = 0, place = '' }: NavLinkProps) {
   const pathname = useLocation({ select: location => location.pathname });
-  const isLibraryPage = to === '/' && pathname.startsWith('/source/');
+  const isLibraryPage = to === '/' && /^\/(source|year)\b/.test(pathname);
 
   // Pressing the tab you are already on goes back to the top, as in other phone apps.
   const scrollToTop = (event: MouseEvent<HTMLAnchorElement>) => {

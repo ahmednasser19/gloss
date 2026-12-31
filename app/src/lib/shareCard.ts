@@ -1,7 +1,8 @@
 import type { Highlight, Source } from '../types';
-import type { Color } from './text';
+import type { YearSummary } from './calendar';
+import { type Color, plural } from './text';
 
-// Draws a highlight as a picture for sharing.
+// Draws pictures for sharing: a highlight, or a year.
 
 const WIDTH = 1080;
 const MARGIN = 96;
@@ -70,6 +71,9 @@ const quoteFont = (size: number) => `500 ${size}px Literata, 'Geeza Pro', Georgi
 const TITLE_FONT = '600 38px Hanken, system-ui, sans-serif';
 const SMALL_FONT = '400 32px Hanken, system-ui, sans-serif';
 
+const loadFonts = () =>
+  Promise.all([quoteFont(48), TITLE_FONT, SMALL_FONT].map(font => document.fonts.load(font)));
+
 export async function drawShareCard(
   canvas: HTMLCanvasElement,
   highlight: Highlight,
@@ -78,7 +82,7 @@ export async function drawShareCard(
   const context = canvas.getContext('2d');
   if (!context) return;
   const passage = highlight.text || highlight.note;
-  await Promise.all([quoteFont(48), TITLE_FONT, SMALL_FONT].map(f => document.fonts.load(f)));
+  await loadFonts();
 
   const measureAt = (size: number) => (text: string) => {
     context.font = quoteFont(size);
@@ -119,6 +123,45 @@ export async function drawShareCard(
     context.fillText(cut(context, source.author, width), start, canvas.height - 158);
   }
   context.fillText('Gloss', start, canvas.height - 82);
+}
+
+const YEAR_HEIGHT = 1350;
+
+export async function drawYearCard(canvas: HTMLCanvasElement, summary: YearSummary) {
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  await loadFonts();
+  canvas.width = WIDTH;
+  canvas.height = YEAR_HEIGHT;
+  drawBackground(context, YEAR_HEIGHT);
+
+  const { year, count, sourceCount, streak, topSources, topics } = summary;
+  const width = WIDTH - MARGIN * 2;
+  let y = 110;
+  const write = (text: string, font: string, color: string, space: number) => {
+    context.font = font;
+    context.fillStyle = color;
+    y += space;
+    context.fillText(cut(context, text, width), MARGIN, y);
+  };
+  const writeList = (title: string, items: string[]) => {
+    if (!items.length) return;
+    write(title, SMALL_FONT, '#b3b9cc', 120);
+    for (const item of items) write(item, TITLE_FONT, '#f3f4fa', 62);
+  };
+
+  write(`My ${year} in highlights`, quoteFont(68), '#f3f4fa', 60);
+  write(plural(count, 'highlight'), quoteFont(56), BARS.yellow, 150);
+  write(`from ${plural(sourceCount, 'source')}`, quoteFont(48), '#f3f4fa', 80);
+  if (streak > 1) write(`${streak} days in a row`, quoteFont(48), '#f3f4fa', 80);
+  writeList(
+    'Most highlighted',
+    topSources.map(({ source }) => source.title),
+  );
+  writeList('Often about', topics.length ? [topics.join(', ')] : []);
+  context.font = SMALL_FONT;
+  context.fillStyle = '#b3b9cc';
+  context.fillText('Gloss', MARGIN, YEAR_HEIGHT - 82);
 }
 
 function drawBackground(context: CanvasRenderingContext2D, height: number) {

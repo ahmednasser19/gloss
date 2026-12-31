@@ -74,6 +74,12 @@ export function markReviewed(highlight: Highlight) {
   editHighlight(id, { review_at: Date.now() + (days - 0.5) * DAY, review_step: review_step + 1 });
 }
 
+// This one comes back tomorrow, and starts again from the shortest wait.
+export function markForgotten({ id }: Highlight) {
+  setReviewed(id, true);
+  editHighlight(id, { review_at: Date.now() + 0.5 * DAY, review_step: 0 });
+}
+
 // Returns a function that undoes it.
 export function hideFromReview({ id, review_at }: Highlight) {
   setReviewed(id, true);
@@ -95,6 +101,17 @@ export function addMoreToReview(library: Library) {
   const extra = pickDue(library, SET_SIZE, set.ids);
   if (extra.length) saveSet({ ...set, ids: [...set.ids, ...extra] });
   return extra.length > 0;
+}
+
+// ---- read, or fill in the gaps ----
+export type ReviewMode = 'read' | 'remember';
+
+export const reviewModeStore = new Store<ReviewMode>(
+  getPreference('reviewMode') === 'remember' ? 'remember' : 'read',
+);
+export function setReviewMode(mode: ReviewMode) {
+  setPreference('reviewMode', mode);
+  reviewModeStore.setState(() => mode);
 }
 
 export const resetReview = () => saveSet(emptySet());

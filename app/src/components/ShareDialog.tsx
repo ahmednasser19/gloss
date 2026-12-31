@@ -1,38 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { downloadFile } from '../lib/exporters';
-import { drawShareCard } from '../lib/shareCard';
 import { errorMessage, showToast } from '../lib/toast';
-import type { Highlight, Source } from '../types';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 
 interface ShareDialogProps {
-  highlight: Highlight;
-  source: Source;
+  label: string; // what the picture says, for people who cannot see it
+  fileName: string;
+  draw: (canvas: HTMLCanvasElement) => Promise<void>;
   onClosed: () => void;
 }
 
-// Shows a highlight as a picture, ready to send or save.
-export function ShareDialog({ highlight, source, onClosed }: ShareDialogProps) {
+// Shows a picture, ready to send or save.
+export function ShareDialog({ label, fileName, draw, onClosed }: ShareDialogProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Made before the button is pressed, because iPhones only allow sharing right after a tap.
   const [file, setFile] = useState<File | null>(null);
+
+  const makeFile = useEffectEvent((blob: Blob) => new File([blob], fileName, { type: blob.type }));
+  const drawPicture = useEffectEvent((canvas: HTMLCanvasElement) => draw(canvas));
 
   useEffect(() => {
     let isCurrent = true;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    drawShareCard(canvas, highlight, source)
+    drawPicture(canvas)
       .then(() =>
         canvas.toBlob(blob => {
-          if (blob && isCurrent) setFile(new File([blob], 'highlight.png', { type: 'image/png' }));
+          if (blob && isCurrent) setFile(makeFile(blob));
         }, 'image/png'),
       )
       .catch(error => showToast(errorMessage(error)));
     return () => {
       isCurrent = false;
     };
-  }, [highlight, source]);
+  }, []);
 
   const canShare = file !== null && Boolean(navigator.canShare?.({ files: [file] }));
   const share = () => {
@@ -51,7 +53,7 @@ export function ShareDialog({ highlight, source, onClosed }: ShareDialogProps) {
           <canvas
             ref={canvasRef}
             role="img"
-            aria-label={highlight.text || highlight.note}
+            aria-label={label}
             className="mx-auto max-h-[52vh] max-w-full rounded-2xl"
           />
           <div className="flex flex-wrap justify-end gap-2.5">

@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import type { Color } from '../lib/text';
 import { TINTS } from './classes';
 
 interface PassageProps {
   color: Color;
   className: string;
-  children: string;
+  children: ReactNode;
 }
 
 // The highlighted text itself.

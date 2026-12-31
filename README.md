@@ -4,7 +4,8 @@ A private home for everything you highlight. Gloss collects passages and notes f
 
 - **Capture:** a Chrome and Edge extension, a Kindle notebook import, and an iPhone Share menu shortcut
 - **Organise:** notes, colours, tags, favourites, collections and fast search
-- **Remember:** a short daily review of your highlights, with a reminder on your phone
+- **Remember:** a short daily review to read, listen to, or fill in from memory, with a reminder on your phone
+- **Look back:** related highlights, what you saved on this day, and a summary of your year
 - **Use:** share a highlight as a picture
 - **Own your data:** works offline, syncs through your own Supabase project, and exports to Markdown or a backup file
 

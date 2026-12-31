@@ -11,6 +11,7 @@ import { ReviewScreen } from './screens/ReviewScreen';
 import { RootLayout } from './screens/RootLayout';
 import { SourceScreen } from './screens/SourceScreen';
 import { SettingsScreen } from './screens/settings/SettingsScreen';
+import { YearScreen } from './screens/YearScreen';
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -26,6 +27,7 @@ const routes = [
   createRoute({ getParentRoute, path: '/favourites', component: FavouritesScreen }),
   createRoute({ getParentRoute, path: '/tag/$tag', component: TagScreen }),
   createRoute({ getParentRoute, path: '/source/$sourceId', component: SourceScreen }),
+  createRoute({ getParentRoute, path: '/year', component: YearScreen }),
   createRoute({ getParentRoute, path: '/settings', component: SettingsScreen }),
 ] as const;
 const routeTree = rootRoute.addChildren(routes);

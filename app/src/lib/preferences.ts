@@ -1,5 +1,5 @@
 // Small settings that belong to this device only.
-type PreferenceName = 'color' | 'pictures' | 'review' | 'theme';
+type PreferenceName = 'color' | 'pictures' | 'review' | 'reviewMode' | 'theme';
 
 export function getPreference(name: PreferenceName) {
   try {
