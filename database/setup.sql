@@ -1,0 +1,181 @@
+-- Gloss database. Paste this whole file into Supabase > SQL Editor and press Run.
+-- Safe to run again: it never deletes your data.
+
+create table if not exists public.sources (
+  user_id    uuid   not null default auth.uid() references auth.users on delete cascade,
+  id         uuid   not null,
+  title      text   not null default '',
+  author     text   not null default '',
+  kind       text   not null default 'article' check (kind in ('book','article','note')),
+  url        text   not null default '',
+  cover      text   not null default '',
+  created_at bigint not null,
+  updated_at bigint not null,
+  deleted    boolean not null default false,
+  synced_at  bigint not null default 0,
+  primary key (user_id, id)
+);
+
+create table if not exists public.highlights (
+  user_id     uuid   not null default auth.uid() references auth.users on delete cascade,
+  id          uuid   not null,
+  source_id   uuid   not null,
+  text        text   not null default '',
+  note        text   not null default '',
+  color       text   not null default 'yellow' check (color in ('yellow','pink','blue','green','orange')),
+  tags        text[] not null default '{}',
+  location    text   not null default '',
+  favorite    boolean not null default false,
+  review_at   bigint not null default 0,   -- 0 = new, -1 = never show in review
+  review_step int    not null default 0,
+  created_at  bigint not null,
+  updated_at  bigint not null,
+  deleted     boolean not null default false,
+  synced_at   bigint not null default 0,
+  primary key (user_id, id)
+);
+
+-- Codes that let the extension and iPhone shortcut add highlights without your password.
+-- Only a fingerprint of each code is stored.
+create table if not exists public.capture_codes (
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  code_hash  text primary key,
+  label      text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists sources_sync    on public.sources    (user_id, synced_at, id);
+create index if not exists highlights_sync on public.highlights (user_id, synced_at, id);
+
+-- Newest edit wins; every accepted write gets a server stamp the devices sync from.
+create or replace function public.gloss_stamp() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and new.updated_at < old.updated_at then return null; end if;
+  new.synced_at := (extract(epoch from clock_timestamp()) * 1000000)::bigint;
+  return new;
+end $$;
+
+drop trigger if exists gloss_stamp on public.sources;
+drop trigger if exists gloss_stamp on public.highlights;
+create trigger gloss_stamp before insert or update on public.sources    for each row execute function public.gloss_stamp();
+create trigger gloss_stamp before insert or update on public.highlights for each row execute function public.gloss_stamp();
+
+-- Each person can only ever see their own rows.
+alter table public.sources       enable row level security;
+alter table public.highlights    enable row level security;
+alter table public.capture_codes enable row level security;
+drop policy if exists own on public.sources;
+drop policy if exists own on public.highlights;
+drop policy if exists own on public.capture_codes;
+create policy own on public.sources       for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy own on public.highlights    for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy own on public.capture_codes for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.sources, public.highlights, public.capture_codes from anon;
+grant select, insert, update, delete on public.sources, public.highlights, public.capture_codes to authenticated;
+
+-- Stable ids, so importing the same thing twice never makes duplicates.
+-- app/data.js computes the same values.
+create or replace function public.gloss_id(k text) returns uuid
+language sql immutable set search_path = '' as $$
+  select substr(encode(sha256(convert_to(k, 'UTF8')), 'hex'), 1, 32)::uuid
+$$;
+
+create or replace function public.gloss_squash(t text) returns text
+language sql immutable set search_path = '' as $$
+  select btrim(regexp_replace(coalesce(t, ''), '[ \t\n\r\f\v]+', ' ', 'g'))
+$$;
+
+create or replace function public.gloss_source_key(kind text, title text, url text) returns text
+language plpgsql immutable set search_path = '' as $$
+declare u text := btrim(coalesce(url, ''));
+begin
+  if kind = 'book' then
+    return 'book:' || public.gloss_squash(lower(regexp_replace(title, '\([^)]*\)', ' ', 'g')));
+  end if;
+  if u = '' then return 'title:' || lower(public.gloss_squash(title)); end if;
+  u := regexp_replace(u, '#.*$', '');
+  u := regexp_replace(u, '^https?://(www\.)?', '');
+  u := regexp_replace(u, '([?&])(utm_[^=&]*|source|sk|gi|fbclid|gclid|mc_cid|mc_eid)=[^&]*', '\1', 'g');
+  u := regexp_replace(u, '&+', '&', 'g');
+  u := regexp_replace(u, '\?&', '?');
+  u := regexp_replace(u, '[?&]+$', '');
+  u := regexp_replace(u, '/+$', '');
+  return 'url:' || u;
+end $$;
+
+-- Called by the extension. live = you just did this by hand, so it may restore or change
+-- an existing highlight. Bulk imports never bring back something you deleted.
+create or replace function public.capture(p_code text, p_items jsonb) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid; it jsonb; s jsonb; sid uuid; hid uuid; n int := 0;
+  ms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+  k text; ttl text; body text; nt text; col text; live boolean; at bigint; tg text[];
+begin
+  select user_id into uid from public.capture_codes
+   where code_hash = encode(sha256(convert_to(coalesce(p_code, ''), 'UTF8')), 'hex');
+  if uid is null then raise exception 'This connection code is no longer valid' using errcode = '28000'; end if;
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 500 then
+    raise exception 'Send up to 500 highlights at a time' using errcode = '22023';
+  end if;
+
+  for it in select value from jsonb_array_elements(p_items) loop
+    s    := coalesce(it->'source', '{}');
+    k    := case when s->>'kind' in ('book','article','note') then s->>'kind' else 'article' end;
+    ttl  := left(coalesce(nullif(public.gloss_squash(s->>'title'), ''), nullif(s->>'url', ''), 'Quick notes'), 500);
+    body := left(btrim(coalesce(it->>'text', '')), 20000);
+    nt   := left(btrim(coalesce(it->>'note', '')), 20000);
+    col  := case when it->>'color' in ('yellow','pink','blue','green','orange') then it->>'color' else 'yellow' end;
+    live := coalesce((it->>'live')::boolean, false);
+    at   := coalesce((it->>'created_at')::bigint, ms);
+    tg   := case when jsonb_typeof(it->'tags') = 'array'
+                 then array(select jsonb_array_elements_text(it->'tags')) else '{}' end;
+    continue when body = '' and nt = '';
+    sid := public.gloss_id(public.gloss_source_key(k, ttl, s->>'url'));
+    hid := public.gloss_id(sid::text || '|' || case when body <> '' then public.gloss_squash(body) else 'note:' || public.gloss_squash(nt) end);
+
+    if coalesce((it->>'deleted')::boolean, false) then
+      update public.highlights h set deleted = true, updated_at = greatest(ms, h.updated_at + 1)
+       where h.user_id = uid and h.id = hid;
+    else
+      insert into public.sources as x (user_id, id, title, author, kind, url, cover, created_at, updated_at)
+      values (uid, sid, ttl, left(coalesce(s->>'author', ''), 300), k, left(coalesce(s->>'url', ''), 2000),
+              left(coalesce(s->>'cover', ''), 2000), ms, ms)
+      on conflict (user_id, id) do update
+        set deleted = false, updated_at = greatest(ms, x.updated_at + 1),
+            author = coalesce(nullif(x.author, ''), excluded.author),
+            cover  = coalesce(nullif(x.cover, ''), excluded.cover)
+        where (x.deleted and live) or (x.cover = '' and excluded.cover <> '');
+
+      insert into public.highlights as h (user_id, id, source_id, text, note, color, tags, location, created_at, updated_at)
+      values (uid, hid, sid, body, nt, col, tg, left(coalesce(it->>'location', ''), 100), at, ms)
+      on conflict (user_id, id) do update
+        set updated_at = greatest(ms, h.updated_at + 1),
+            deleted = case when live then false else h.deleted end,
+            color   = case when live and it->>'color' in ('yellow','pink','blue','green','orange') then excluded.color else h.color end,
+            note    = case when live and it ? 'note' then excluded.note
+                           when h.note = '' then excluded.note else h.note end
+        where live or (h.note = '' and excluded.note <> '');
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- A flat version that is easy to call from an iPhone or iPad shortcut.
+create or replace function public.quick_capture(
+  p_code text, p_text text, p_url text default '', p_title text default '', p_note text default '')
+returns int language sql security definer set search_path = '' as $$
+  select public.capture(p_code, jsonb_build_array(jsonb_build_object(
+    'text', p_text, 'live', true,
+    'source', jsonb_build_object('title', p_title, 'url', p_url,
+      'kind', case when coalesce(p_url, '') = '' then 'note' else 'article' end))
+    -- only when there is a note, so saving a passage again keeps the note it already has
+    || case when coalesce(p_note, '') = '' then '{}'::jsonb else jsonb_build_object('note', p_note) end))
+$$;
+
+revoke execute on function public.capture(text, jsonb) from public;
+revoke execute on function public.quick_capture(text, text, text, text, text) from public;
+grant execute on function public.capture(text, jsonb) to anon, authenticated;
+grant execute on function public.quick_capture(text, text, text, text, text) to anon, authenticated;
