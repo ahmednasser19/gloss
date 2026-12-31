@@ -111,4 +111,4 @@ In Gloss, open **Settings > Set up the shortcut** and follow the steps. After th
 - A free Supabase project pauses after about a week without use. Resume it from the Supabase dashboard. Your data stays, and each device keeps its own copy meanwhile.
 - The free plan has no automatic backups. Use **Settings > Export backup** now and then.
 - An extension code can only add, change or delete highlights. It cannot read your library. Disconnect one at any time in Settings.
-- Keyboard: `n` add, `/` search, `1` `2` `3` answer in Review, `Space` show the note.
+- Keyboard: `n` add, `/` search, `→` next and `←` back in Review.

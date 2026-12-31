@@ -12,7 +12,6 @@ export interface ReviewSet {
   ids: string[];
   done: string[];
 }
-export type Answer = 'soon' | 'later' | 'never';
 
 const emptySet = (day = ''): ReviewSet => ({ day, ids: [], done: [] });
 
@@ -54,27 +53,40 @@ export function refreshReview(library: Library) {
   const ids = existing.length ? existing : pickDue(library, SET_SIZE);
   const isSame =
     set === saved && ids.length === saved.ids.length && ids.every((id, i) => id === saved.ids[i]);
-  if (!isSame) saveSet({ ...set, ids });
+  if (!isSame) saveSet({ ...set, ids, done: set.done.filter(id => ids.includes(id)) });
 }
 
 export const remainingIds = (set: ReviewSet) => set.ids.filter(id => !set.done.includes(id));
 
-// Days until a highlight comes back: 7, 14, 28... up to 180.
-export const reviewGap = (highlight: Highlight) => Math.min(180, 7 * 2 ** highlight.review_step);
-
-const answers: Record<Answer, (highlight: Highlight) => Partial<Highlight>> = {
-  soon: () => ({ review_at: Date.now() + 1.5 * DAY, review_step: 0 }),
-  later: highlight => ({
-    review_at: Date.now() + (reviewGap(highlight) - 0.5) * DAY,
-    review_step: highlight.review_step + 1,
-  }),
-  never: () => ({ review_at: NEVER }),
-};
-
-export function answerReview(highlight: Highlight, answer: Answer) {
+function setReviewed(id: string, isReviewed: boolean) {
   const set = reviewStore.state;
-  saveSet({ ...set, done: [...set.done, highlight.id] });
-  editHighlight(highlight.id, answers[answer](highlight));
+  const others = set.done.filter(doneId => doneId !== id);
+  saveSet({ ...set, done: isReviewed ? [...others, id] : others });
+}
+
+// Goes to the next one. This one comes back after 7 days, then 14, 28... up to 180.
+export function markReviewed(highlight: Highlight) {
+  const { id, review_at, review_step } = highlight;
+  setReviewed(id, true);
+  // After going back, a highlight already has its next date.
+  if (review_at === NEVER || review_at > Date.now()) return;
+  const days = Math.min(180, 7 * 2 ** review_step);
+  editHighlight(id, { review_at: Date.now() + (days - 0.5) * DAY, review_step: review_step + 1 });
+}
+
+// Returns a function that undoes it.
+export function hideFromReview({ id, review_at }: Highlight) {
+  setReviewed(id, true);
+  editHighlight(id, { review_at: NEVER });
+  return () => {
+    editHighlight(id, { review_at });
+    setReviewed(id, false);
+  };
+}
+
+export function goBackInReview() {
+  const last = reviewStore.state.done.at(-1);
+  if (last) setReviewed(last, false);
 }
 
 // Returns false when nothing else is due.

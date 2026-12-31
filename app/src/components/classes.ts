@@ -5,6 +5,7 @@ const button =
   'inline-flex min-h-10.5 items-center justify-center gap-2 rounded-xl px-4.5 font-semibold transition duration-200 ease-spring not-disabled:hover:-translate-y-0.5 not-disabled:active:translate-y-0 not-disabled:active:scale-96 disabled:opacity-50 touch:min-h-11';
 
 export const primaryButton = `${button} glossy text-on-accent hover:brightness-106`;
+export const dangerButton = `${button} bg-danger text-page hover:brightness-106`;
 export const quietButton = `${button} glass-raised text-ink`;
 
 export const textLink =
@@ -22,3 +23,6 @@ export const TINTS: Record<Color, string> = {
   green: 'tint-green',
   orange: 'tint-orange',
 };
+
+export const joinClasses = (classes: (string | false | undefined)[]) =>
+  classes.filter(Boolean).join(' ');

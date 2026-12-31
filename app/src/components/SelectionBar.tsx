@@ -1,7 +1,6 @@
 import { type SubmitEvent, useState } from 'react';
-import { editHighlights } from '../lib/library';
-import { type Color, parseTags, plural, readField } from '../lib/text';
-import { showToast } from '../lib/toast';
+import { deleteHighlights, editHighlights } from '../lib/library';
+import { type Color, parseTags, readField } from '../lib/text';
 import type { Highlight } from '../types';
 import { Button } from './Button';
 import { ColorPicker } from './ColorPicker';
@@ -38,9 +37,7 @@ export function SelectionBar({ selected, total, onSelectAll, onClear, onDone }: 
   };
 
   const remove = () => {
-    editHighlights(ids, () => ({ deleted: true }));
-    const undo = () => editHighlights(ids, () => ({ deleted: false }));
-    showToast(`${plural(ids.length, 'highlight')} deleted`, { label: 'Undo', onClick: undo });
+    deleteHighlights(ids);
     onDone();
   };
 

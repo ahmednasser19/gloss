@@ -1,21 +1,20 @@
 import { Link } from '@tanstack/react-router';
 import { useStore } from '@tanstack/react-store';
-import { useState } from 'react';
 import { Button } from '../components/Button';
-import { TINTS, textLink } from '../components/classes';
+import { primaryButton, textLink } from '../components/classes';
 import { EmptyState } from '../components/EmptyState';
 import { Note } from '../components/Note';
+import { PageHeader } from '../components/PageHeader';
 import { Passage } from '../components/Passage';
 import { useLibrary } from '../hooks/useLibrary';
 import { useShortcuts } from '../hooks/useShortcuts';
 import type { Library } from '../lib/library';
 import {
-  type Answer,
   addMoreToReview,
-  answerReview,
-  type ReviewSet,
+  goBackInReview,
+  hideFromReview,
+  markReviewed,
   remainingIds,
-  reviewGap,
   reviewStore,
 } from '../lib/review';
 import { plural } from '../lib/text';
@@ -23,139 +22,120 @@ import { showToast } from '../lib/toast';
 import type { Highlight, Source } from '../types';
 
 const LONG_TEXT = 420;
-const CARD = 'glass animate-turn rounded-3xl px-9.5 py-10 phone:px-5.5 phone:py-6.5';
 
 export function ReviewScreen() {
   const library = useLibrary();
   const set = useStore(reviewStore, value => value);
+  const total = set.ids.length;
 
-  if (!set.ids.length) {
-    return (
-      <EmptyState
-        title="Nothing to review yet"
-        text="Save a few highlights and a short set will be ready here every day."
-      />
-    );
-  }
+  if (!total) return <NothingToReview hasHighlights={library.highlights.length > 0} />;
 
   const highlight = library.highlightById.get(remainingIds(set)[0] ?? '');
   const source = highlight && library.sourceById.get(highlight.source_id);
+  if (!highlight || !source) return <Finished library={library} count={total} />;
+
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-150px)] max-w-180 flex-col gap-6 phone:min-h-[calc(100dvh-160px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
-      <ProgressBar set={set} highlightById={library.highlightById} />
-      {highlight && source ? (
-        <ReviewCard key={highlight.id} highlight={highlight} source={source} />
-      ) : (
-        <Finished library={library} count={set.ids.length} />
-      )}
+    <div className="mx-auto flex max-w-180 flex-col phone:min-h-[calc(100dvh-160px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
+      <PageHeader title="Review" subtitle="A few of your highlights to read again today" />
+      <Progress position={set.done.length + 1} total={total} />
+      <ReviewCard key={highlight.id} highlight={highlight} source={source} />
+      <Controls highlight={highlight} isFirst={!set.done.length} />
     </div>
   );
 }
 
-interface ProgressBarProps {
-  set: ReviewSet;
-  highlightById: Map<string, Highlight>;
-}
-
-function ProgressBar({ set, highlightById }: ProgressBarProps) {
+function Progress({ position, total }: { position: number; total: number }) {
   return (
-    <div
-      className="mb-auto flex gap-1.25"
-      role="img"
-      aria-label={`${set.done.length} of ${set.ids.length} reviewed`}
-    >
-      {set.ids.map(id => {
-        const color = highlightById.get(id)?.color || 'yellow';
-        const fill = set.done.includes(id)
-          ? 'bg-(--tint) bg-linear-to-b from-white/50 to-transparent to-60%'
-          : 'bg-line';
-        return <i key={id} className={`h-2 flex-1 rounded-full ${TINTS[color]} ${fill}`} />;
-      })}
+    <div className="mb-4 flex items-center gap-3.5 text-sm text-soft">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+        <div
+          className="h-full origin-left rounded-full bg-accent transition-transform duration-300 ease-smooth"
+          style={{ transform: `scaleX(${position / total})` }}
+        />
+      </div>
+      <span role="status">
+        {position} of {total}
+      </span>
     </div>
   );
 }
 
 function ReviewCard({ highlight, source }: { highlight: Highlight; source: Source }) {
-  const [isNoteShown, setIsNoteShown] = useState(false);
   const { text, note, color } = highlight;
   const passage = text || note;
-  const hiddenNote = text && note;
+  const textSize = passage.length > LONG_TEXT ? 'text-[19px]' : 'text-[clamp(21px,2.6vw,27px)]';
+  return (
+    <article className="glass flex min-h-72 animate-turn flex-col rounded-3xl px-9.5 py-9 phone:px-5.5 phone:py-6.5">
+      <Passage color={color} className={`leading-[1.62] ${textSize}`}>
+        {passage}
+      </Passage>
+      {text && note && <Note className="mt-5.5 text-[17px]">{note}</Note>}
+      <Link
+        className="mt-auto block pt-6.5 text-soft hover:underline"
+        to="/source/$sourceId"
+        params={{ sourceId: source.id }}
+        dir="auto"
+      >
+        {[source.title, source.author].filter(Boolean).join(', ')}
+      </Link>
+    </article>
+  );
+}
 
-  const answers: { id: Answer; label: string; when: string }[] = [
-    { id: 'soon', label: 'Soon', when: 'In 2 days' },
-    { id: 'later', label: 'Later', when: `In ${plural(reviewGap(highlight), 'day')}` },
-    { id: 'never', label: 'I know this', when: 'Stop showing it' },
-  ];
-  const showNote = () => setIsNoteShown(true);
-
-  useShortcuts({
-    1: () => answerReview(highlight, 'soon'),
-    2: () => answerReview(highlight, 'later'),
-    3: () => answerReview(highlight, 'never'),
-    ' ': showNote,
-  });
+function Controls({ highlight, isFirst }: { highlight: Highlight; isFirst: boolean }) {
+  const next = () => markReviewed(highlight);
+  const hide = () => {
+    const undo = hideFromReview(highlight);
+    showToast('It won’t come up in Review again', { label: 'Undo', onClick: undo });
+  };
+  useShortcuts({ ArrowRight: next, ArrowLeft: goBackInReview });
 
   return (
-    <>
-      <div className={CARD}>
-        <Passage
-          color={color}
-          className={`leading-[1.62] ${passage.length > LONG_TEXT ? 'text-[19px]' : 'text-[clamp(21px,2.6vw,27px)]'}`}
-        >
-          {passage}
-        </Passage>
-        {hiddenNote &&
-          (isNoteShown ? (
-            <Note className="mt-5.5 text-[17px]">{note}</Note>
-          ) : (
-            <button type="button" className={`mt-5 ${textLink}`} onClick={showNote}>
-              Show my note
-            </button>
-          ))}
-        <Link
-          className="mt-6.5 block text-soft hover:underline"
-          to="/source/$sourceId"
-          params={{ sourceId: source.id }}
-          dir="auto"
-        >
-          {[source.title, source.author].filter(Boolean).join(', ')}
-        </Link>
+    <div className="pt-5 phone:mt-auto">
+      <div className="grid grid-cols-[1fr_2fr] gap-2.5">
+        <Button isQuiet disabled={isFirst} onClick={goBackInReview}>
+          Back
+        </Button>
+        <Button onClick={next}>Next</Button>
       </div>
-      <div className="mt-auto grid grid-cols-3 gap-2.5">
-        {answers.map(answer => (
-          <button
-            key={answer.id}
-            type="button"
-            className="glass rounded-2xl px-2.5 py-3.25 font-semibold transition duration-200 ease-spring hover:-translate-y-0.5 active:translate-y-0 active:scale-96"
-            onClick={() => answerReview(highlight, answer.id)}
-          >
-            {answer.label}
-            <small className="block text-sm font-normal text-soft">{answer.when}</small>
-          </button>
-        ))}
+      <div className="mt-2 text-center">
+        <button type="button" className={textLink} onClick={hide}>
+          Don’t show this one again
+        </button>
       </div>
-    </>
+    </div>
   );
 }
 
 function Finished({ library, count }: { library: Library; count: number }) {
-  const reviewMore = () => {
-    if (!addMoreToReview(library)) showToast('You have seen everything that is due');
+  const showMore = () => {
+    if (!addMoreToReview(library)) showToast('You have seen everything for now');
   };
   return (
-    <>
-      <div className={CARD}>
-        <h1 className="font-read text-[34px] leading-[1.12] font-semibold phone:text-[30px]">
-          That’s today’s set
-        </h1>
-        <p className="mt-2.5 mb-6 text-soft">
-          You reviewed {plural(count, 'highlight')}. A new set is ready tomorrow.
-        </p>
-        <Button isQuiet onClick={reviewMore}>
-          Review more now
-        </Button>
-      </div>
-      <div className="mt-auto" />
-    </>
+    <EmptyState
+      title="Done for today"
+      text={`You read ${plural(count, 'highlight')} again. Come back tomorrow for more.`}
+    >
+      <Link className={primaryButton} to="/">
+        Back to Library
+      </Link>
+      <Button isQuiet onClick={showMore}>
+        Show me more
+      </Button>
+    </EmptyState>
+  );
+}
+
+function NothingToReview({ hasHighlights }: { hasHighlights: boolean }) {
+  return hasHighlights ? (
+    <EmptyState
+      title="Nothing to review today"
+      text="You are up to date. Your highlights come back here after a while."
+    />
+  ) : (
+    <EmptyState
+      title="Nothing to review yet"
+      text="Save a few highlights, and some of them will come up here every day to read again."
+    />
   );
 }

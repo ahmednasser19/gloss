@@ -2,7 +2,7 @@ import { Store } from '@tanstack/react-store';
 import type { Highlight, NewHighlight, NewSource, Source, TableName, TableRows } from '../types';
 import { makeHighlightId, makeSourceId } from './ids';
 import { clearRows, readRows, writeRows } from './storage';
-import { clean, isColor, squash } from './text';
+import { clean, isColor, plural, squash } from './text';
 import { errorMessage, showToast } from './toast';
 
 // All rows, including deleted ones, which other devices still need to hear about.
@@ -149,6 +149,14 @@ export function editHighlights(
 }
 export const editHighlight = (id: string, patch: Partial<Highlight>) =>
   editHighlights([id], () => patch);
+
+// Deletes highlights and offers to undo it. A source without highlights is no longer shown.
+export function deleteHighlights(ids: string[]) {
+  const setDeleted = (deleted: boolean) => editHighlights(ids, () => ({ deleted }));
+  setDeleted(true);
+  const undo = () => setDeleted(false);
+  showToast(`${plural(ids.length, 'highlight')} deleted`, { label: 'Undo', onClick: undo });
+}
 
 export async function editSource(id: string, patch: Partial<Source>) {
   const source = getRow('sources', id);

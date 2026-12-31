@@ -121,14 +121,64 @@ describe('a highlight', () => {
     expect(await screen.findByRole('heading', { name: 'Dune Messiah' })).toBeTruthy();
   });
 
-  test('can be reviewed', async () => {
+  test('its source can be edited from the library', async () => {
+    const { user } = openApp();
+    await user.click(await screen.findByRole('button', { name: 'Actions for Dune' }));
+    await user.click(screen.getByText('Edit details'));
+    await user.type(screen.getByLabelText('Title'), ' Messiah');
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    expect(await screen.findByRole('button', { name: 'Actions for Dune Messiah' })).toBeTruthy();
+  });
+
+  test('its source is deleted only after confirming, and can be brought back', async () => {
+    const { user } = openApp();
+    const askToDelete = async () => {
+      await user.click(await screen.findByRole('button', { name: 'Actions for Dune' }));
+      await user.click(screen.getByText('Delete'));
+      return within(await screen.findByRole('dialog', { name: 'Delete “Dune”?' }));
+    };
+    await user.click((await askToDelete()).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(only().text).toBe('Fear');
+
+    await user.click((await askToDelete()).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(libraryStore.state.sources).toHaveLength(0));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(only().text).toBe('Fear');
+  });
+});
+
+describe('review', () => {
+  beforeEach(async () => {
+    await addHighlights([
+      { source: book('Dune'), text: 'Fear', note: 'my note' },
+      { source: book('Emma'), text: 'Handsome, clever, and rich' },
+    ]);
     refreshReview(libraryStore.state);
+  });
+  const steps = () => libraryStore.state.highlights.map(highlight => highlight.review_step);
+
+  test('goes through the set, and going back counts nothing twice', async () => {
     const { user } = openApp('/review');
-    await user.click(await screen.findByRole('button', { name: 'Show my note' }));
-    expect(screen.getByText('old')).toBeTruthy();
-    await user.keyboard('2');
-    expect(await screen.findByText('That’s today’s set')).toBeTruthy();
-    expect(only().review_step).toBe(1);
+    expect(await screen.findByText('1 of 2')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('2 of 2')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByText('1 of 2')).toBeTruthy();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(await screen.findByText('Done for today')).toBeTruthy();
+    expect(steps()).toEqual([1, 1]);
+  });
+
+  test('a highlight can be hidden from it, and brought back', async () => {
+    const { user } = openApp('/review');
+    const hidden = () => libraryStore.state.highlights.filter(({ review_at }) => review_at === -1);
+    await user.click(await screen.findByRole('button', { name: 'Don’t show this one again' }));
+    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(hidden()).toHaveLength(1);
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(screen.getByText('1 of 2')).toBeTruthy();
+    expect(hidden()).toHaveLength(0);
   });
 });
 

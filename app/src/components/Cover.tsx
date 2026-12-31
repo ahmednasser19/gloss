@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { siteName } from '../lib/text';
 import type { Highlight, Source } from '../types';
-import { TINTS } from './classes';
+import { joinClasses, TINTS } from './classes';
 import { SourceImage } from './SourceImage';
 
 const BOOK_COLORS = ['#27357e', '#84303f', '#1f5b56', '#8a5a12', '#573a72', '#3b4a5a'];
@@ -66,8 +66,6 @@ export function Cover({ source, highlights, isShared = false, isCompact = false 
     </div>
   );
 }
-
-const joinClasses = (classes: (string | false)[]) => classes.filter(Boolean).join(' ');
 
 function Flags({ highlights }: { highlights: Highlight[] }) {
   const flags = pickEvenly(highlights, MAX_FLAGS);
