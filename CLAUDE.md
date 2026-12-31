@@ -1,6 +1,6 @@
 # Gloss
 
-A private app for one person's highlights: a React web app (installed on iPhone, iPad, Mac and PC), a Chrome and Edge extension, an iPhone shortcut, and a Supabase project. `README.md` explains the setup and what each folder holds.
+A private app for one person's highlights: a React web app (installed on iPhone, iPad, Mac and PC), a Chrome and Edge extension, an iPhone shortcut, and a Supabase project. `README.md` explains the setup, and `docs/details.md` what each folder holds.
 
 ## Commands
 
@@ -37,7 +37,7 @@ Before a commit, all three must pass in the folder you changed.
 
 - The security rules in `app/vercel.json` block inline `<style>` and scripts. Dropdown menus stay `modal={false}` for that reason. React's `style` prop is fine.
 - Use `m.div` from `motion/react-m`, never `motion.div`: the animations load after the app opens.
-- `app/vercel.json` and `app/src/config.ts` both hold the Supabase address.
+- The Supabase address is in several files: `npm run setup` changes them all.
 - On iPhone, sharing and reading aloud only start directly from a tap.
 - Medium refuses requests for its pages. Its feed works, for the latest articles only.
 - Medium shares a highlight as a picture, so the shortcut reads the text from it and `quick_capture` finds the author and title.

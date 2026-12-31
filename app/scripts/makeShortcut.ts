@@ -1,5 +1,5 @@
 // Writes public/save-to-gloss.shortcut, the iPhone and iPad shortcut. Run it with: npm run shortcut
-// Apple only accepts it after it is signed on a Mac: see "The iPhone shortcut" in README.md.
+// Apple only accepts it after it is signed on a Mac: see "iPhone and iPad" in README.md.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG } from '../src/config.ts';
