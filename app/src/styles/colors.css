@@ -1,0 +1,96 @@
+/* Every colour in the app. theme.css turns these into Tailwind names such as bg-surface. */
+:root {
+  color-scheme: light;
+  --page: #f3f5fb;
+  --surface: #fff;
+  --ink: #20232e;
+  --soft: #5c6170;
+  --line: #e0e3eb;
+  --hover: #e6e9f1;
+  --accent: #2c3fa8;
+  --on-accent: #fff;
+  --danger: #b3261e;
+
+  /* glass */
+  --glass: #ffffffb3;
+  --glass-strong: #ffffffe6;
+  --edge: #ffffffd9;
+  --rim: #20305014;
+  --shade: #1f2b5a1f;
+  --glow-1: #cfdcff;
+  --glow-2: #ffe0ec;
+  --glow-3: #fff0c2;
+
+  /* highlights: the strong colour, then the one behind text */
+  --yellow: #ffd83d;
+  --pink: #ff8db8;
+  --blue: #6fbcff;
+  --green: #84d66a;
+  --orange: #ffa94d;
+  --yellow-mark: #fff1a3;
+  --pink-mark: #ffdbe8;
+  --blue-mark: #d6ecff;
+  --green-mark: #dcf4d1;
+  --orange-mark: #ffe3c4;
+}
+
+/* The dark colours are listed twice: for “Match device” and for “Dark”. Keep both the same. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --page: #12141b;
+    --surface: #1c1f28;
+    --ink: #e8e9ef;
+    --soft: #a3a8b7;
+    --line: #333744;
+    --hover: #2b2f3b;
+    --accent: #a9b6ff;
+    --on-accent: #161a33;
+    --danger: #ff9c94;
+    --glass: #232733a6;
+    --glass-strong: #20242fee;
+    --edge: #ffffff1c;
+    --rim: #ffffff14;
+    --shade: #00000066;
+    --glow-1: #26337a;
+    --glow-2: #4a2240;
+    --glow-3: #3a3115;
+    --yellow-mark: #5a4d12;
+    --pink-mark: #5c2a40;
+    --blue-mark: #1f4565;
+    --green-mark: #2c4f22;
+    --orange-mark: #613e17;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #12141b;
+  --surface: #1c1f28;
+  --ink: #e8e9ef;
+  --soft: #a3a8b7;
+  --line: #333744;
+  --hover: #2b2f3b;
+  --accent: #a9b6ff;
+  --on-accent: #161a33;
+  --danger: #ff9c94;
+  --glass: #232733a6;
+  --glass-strong: #20242fee;
+  --edge: #ffffff1c;
+  --rim: #ffffff14;
+  --shade: #00000066;
+  --glow-1: #26337a;
+  --glow-2: #4a2240;
+  --glow-3: #3a3115;
+  --yellow-mark: #5a4d12;
+  --pink-mark: #5c2a40;
+  --blue-mark: #1f4565;
+  --green-mark: #2c4f22;
+  --orange-mark: #613e17;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root:root {
+    --glass: var(--surface);
+    --glass-strong: var(--surface);
+  }
+}

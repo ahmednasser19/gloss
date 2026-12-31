@@ -1,0 +1,26 @@
+@font-face {
+  font-family: Literata;
+  src: url('../fonts/literata.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Literata;
+  src: url('../fonts/literata-ext.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2C60-2C7F;
+}
+@font-face {
+  font-family: Hanken;
+  src: url('../fonts/hanken.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Hanken;
+  src: url('../fonts/hanken-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2C60-2C7F;
+}

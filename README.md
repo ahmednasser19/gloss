@@ -7,7 +7,7 @@ A private home for everything you highlight. Gloss collects passages and notes f
 - **Remember:** a short daily review of your highlights
 - **Own your data:** works offline, syncs through your own Supabase project, and exports to Markdown or a backup file
 
-Built with React, TanStack Router, Store and Query, Vite, Biome and Supabase.
+Built with React, TanStack Router, Store and Query, Tailwind CSS, Vite, Biome and Supabase.
 
 # Setup
 
@@ -31,7 +31,7 @@ You need Node.js. In the `app` folder:
 | `npm run format` | Checks and tidies the code with Biome |
 | `npm run build` | Creates `app/dist`, the finished app |
 
-The app uses React with TanStack Router (addresses), Store (shared state) and Query (connection codes).
+The app uses React with TanStack Router (addresses), Store (shared state) and Query (connection codes). It is styled with Tailwind CSS: the classes are in the components, and lists used more than once are in `components/classes.js`.
 
 | Folder in `app/src` | What it holds |
 | --- | --- |
@@ -39,7 +39,7 @@ The app uses React with TanStack Router (addresses), Store (shared state) and Qu
 | `components` | Pieces shared by the screens |
 | `hooks` | Shared React behaviour |
 | `lib` | Everything without React: the library, sync, review, importers |
-| `styles` | `base.css` holds the colours and `motion.css` the animations |
+| `styles` | The Tailwind setup: `colors.css` holds the colours, `theme.css` the fonts and slide animations, `utilities.css` our own classes such as `glass` |
 | `test` | The tests |
 
 The extension in `extension` is plain JavaScript with no build step. `extension/page` finds text on a page and reads its title and picture.

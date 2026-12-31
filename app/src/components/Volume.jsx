@@ -11,25 +11,27 @@ export function Volume({ source, highlights }) {
   const origin = source.kind === 'book' ? source.author : site || source.author;
   return (
     <Link
-      className="vol"
+      className="arrive lazy-draw-88 -m-3.5 block p-3.5"
       to="/source/$sourceId"
       params={{ sourceId: source.id }}
       onClick={() => setOpenedSource(source.id)}
       onPointerMove={leanTowardsPointer}
     >
       <Cover source={source} highlights={highlights} isShared={isOpened} />
-      <p dir="auto">{source.title}</p>
+      <p dir="auto" className="mt-3.25 line-clamp-2 leading-[1.35] font-semibold">
+        {source.title}
+      </p>
       {origin && (
-        <small className="origin" dir="auto">
+        <small dir="auto" className="mt-0.75 block truncate text-sm text-soft">
           {origin}
         </small>
       )}
-      <small>{plural(highlights.length, 'highlight')}</small>
+      <small className="text-sm text-soft">{plural(highlights.length, 'highlight')}</small>
     </Link>
   );
 }
 
-// The volume tilts towards the mouse and its shine follows (see styles/motion.css).
+// The volume tilts towards the mouse and its shine follows (see cover-lean in styles/utilities.css).
 function leanTowardsPointer({ pointerType, currentTarget, clientX, clientY }) {
   if (pointerType !== 'mouse') return;
   const box = currentTarget.getBoundingClientRect();

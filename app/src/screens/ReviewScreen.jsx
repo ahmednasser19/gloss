@@ -1,7 +1,11 @@
 import { Link } from '@tanstack/react-router';
 import { useStore } from '@tanstack/react-store';
 import { useState } from 'react';
+import { Button } from '../components/Button.jsx';
+import { TINTS, textLink } from '../components/classes.js';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { Note } from '../components/Note.jsx';
+import { Passage } from '../components/Passage.jsx';
 import { useLibrary } from '../hooks/useLibrary.js';
 import { useShortcuts } from '../hooks/useShortcuts.js';
 import {
@@ -15,6 +19,7 @@ import { plural } from '../lib/text.js';
 import { showToast } from '../lib/toast.js';
 
 const LONG_TEXT = 420;
+const CARD = 'glass animate-turn rounded-3xl px-9.5 py-10 phone:px-5.5 phone:py-6.5';
 
 export function ReviewScreen() {
   const library = useLibrary();
@@ -31,7 +36,7 @@ export function ReviewScreen() {
 
   const highlight = library.highlightById.get(remainingIds(set)[0]);
   return (
-    <div className="review">
+    <div className="mx-auto flex min-h-[calc(100dvh-150px)] max-w-180 flex-col gap-6 phone:min-h-[calc(100dvh-160px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
       <ProgressBar set={set} highlightById={library.highlightById} />
       {highlight ? (
         <ReviewCard
@@ -48,10 +53,17 @@ export function ReviewScreen() {
 
 function ProgressBar({ set, highlightById }) {
   return (
-    <div className="bar" role="img" aria-label={`${set.done.length} of ${set.ids.length} reviewed`}>
+    <div
+      className="mb-auto flex gap-1.25"
+      role="img"
+      aria-label={`${set.done.length} of ${set.ids.length} reviewed`}
+    >
       {set.ids.map(id => {
         const color = highlightById.get(id)?.color || 'yellow';
-        return <i key={id} className={set.done.includes(id) ? `${color} on` : color} />;
+        const fill = set.done.includes(id)
+          ? 'bg-(--tint) bg-linear-to-b from-white/50 to-transparent to-60%'
+          : 'bg-line';
+        return <i key={id} className={`h-2 flex-1 rounded-full ${TINTS[color]} ${fill}`} />;
       })}
     </div>
   );
@@ -79,29 +91,40 @@ function ReviewCard({ highlight, source }) {
 
   return (
     <>
-      <div className={passage.length > LONG_TEXT ? 'card long' : 'card'}>
-        <blockquote dir="auto">
-          <mark className={color}>{passage}</mark>
-        </blockquote>
+      <div className={CARD}>
+        <Passage
+          color={color}
+          className={`leading-[1.62] ${passage.length > LONG_TEXT ? 'text-[19px]' : 'text-[clamp(21px,2.6vw,27px)]'}`}
+        >
+          {passage}
+        </Passage>
         {hiddenNote &&
           (isNoteShown ? (
-            <div className="note">
-              <span dir="auto">{note}</span>
-            </div>
+            <Note className="mt-5.5 text-[17px]">{note}</Note>
           ) : (
-            <button type="button" className="link" onClick={showNote}>
+            <button type="button" className={`mt-5 ${textLink}`} onClick={showNote}>
               Show my note
             </button>
           ))}
-        <Link className="src" to="/source/$sourceId" params={{ sourceId: source.id }} dir="auto">
+        <Link
+          className="mt-6.5 block text-soft hover:underline"
+          to="/source/$sourceId"
+          params={{ sourceId: source.id }}
+          dir="auto"
+        >
           {[source.title, source.author].filter(Boolean).join(', ')}
         </Link>
       </div>
-      <div className="answers">
+      <div className="mt-auto grid grid-cols-3 gap-2.5">
         {answers.map(answer => (
-          <button key={answer.id} type="button" onClick={() => answerReview(highlight, answer.id)}>
+          <button
+            key={answer.id}
+            type="button"
+            className="glass rounded-2xl px-2.5 py-3.25 font-semibold transition duration-200 ease-spring hover:-translate-y-0.5 active:translate-y-0 active:scale-96"
+            onClick={() => answerReview(highlight, answer.id)}
+          >
             {answer.label}
-            <small>{answer.when}</small>
+            <small className="block text-sm font-normal text-soft">{answer.when}</small>
           </button>
         ))}
       </div>
@@ -115,14 +138,18 @@ function Finished({ library, count }) {
   };
   return (
     <>
-      <div className="card">
-        <h1>That’s today’s set</h1>
-        <p>You reviewed {plural(count, 'highlight')}. A new set is ready tomorrow.</p>
-        <button type="button" className="btn quiet" onClick={reviewMore}>
+      <div className={CARD}>
+        <h1 className="font-read text-[34px] leading-[1.12] font-semibold phone:text-[30px]">
+          That’s today’s set
+        </h1>
+        <p className="mt-2.5 mb-6 text-soft">
+          You reviewed {plural(count, 'highlight')}. A new set is ready tomorrow.
+        </p>
+        <Button isQuiet onClick={reviewMore}>
           Review more now
-        </button>
+        </Button>
       </div>
-      <div className="answers" />
+      <div className="mt-auto" />
     </>
   );
 }

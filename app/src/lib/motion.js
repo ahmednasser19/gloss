@@ -1,6 +1,6 @@
 import { Store } from '@tanstack/react-store';
 
-// How screens move when you navigate. The animations themselves are in styles/motion.css.
+// How screens move when you navigate. The animations themselves are in styles/theme.css.
 
 const TAB_ORDER = ['/', '/review', '/all', '/favourites', '/tag', '/source', '/settings'];
 const section = path => `/${path.split('/')[1]}`;

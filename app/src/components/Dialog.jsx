@@ -23,7 +23,13 @@ export function Dialog({ label, onClosed, children }) {
 
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape already closes a dialog.
-    <dialog ref={ref} aria-label={label} onClose={finishClosing} onClick={closeFromOutside}>
+    <dialog
+      ref={ref}
+      aria-label={label}
+      onClose={finishClosing}
+      onClick={closeFromOutside}
+      className="dialog-motion m-auto w-[min(560px,calc(100vw-24px))] rounded-3xl border border-rim bg-glass-strong p-6 text-ink shadow-[0_30px_80px_#0006] backdrop-blur-[26px] backdrop:bg-[#0c0e16]/40 backdrop:backdrop-blur-[5px] touch:bg-surface touch:backdrop-blur-none touch:backdrop:backdrop-blur-none"
+    >
       {children(close)}
     </dialog>
   );

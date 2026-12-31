@@ -13,9 +13,15 @@ const PATHS = {
   tag: 'M4 4h8l8 8-8 8-8-8zM8 8h.01',
 };
 
-export function Icon({ name }) {
+export function Icon({ name, className = 'size-5' }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
+    <svg
+      className={`flex-none fill-none stroke-current stroke-[1.6] ${className}`}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
       <path d={PATHS[name]} />
     </svg>
   );
@@ -23,11 +29,11 @@ export function Icon({ name }) {
 
 export function Logo() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="size-6 flex-none" viewBox="0 0 24 24" aria-hidden="true">
       <rect x="13" y="5" width="9" height="3" rx="1" fill="#ffd83d" />
       <rect x="13" y="10.5" width="9" height="3" rx="1" fill="#ff8db8" />
       <rect x="13" y="16" width="9" height="3" rx="1" fill="#6fbcff" />
-      <rect x="3" y="2" width="15" height="20" rx="2" fill="var(--act)" />
+      <rect x="3" y="2" width="15" height="20" rx="2" fill="var(--accent)" />
     </svg>
   );
 }

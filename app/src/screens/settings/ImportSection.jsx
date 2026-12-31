@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { IMPORT_TYPES } from '../../lib/importers/index.js';
 import { importFiles } from '../../lib/importFiles.js';
+import { Section, SectionText } from './Section.jsx';
 
 export function ImportSection() {
   const inputRef = useRef(null);
@@ -15,9 +16,8 @@ export function ImportSection() {
   };
 
   return (
-    <section id="import">
-      <h2>Import</h2>
-      <p>Importing the same file twice never creates duplicates.</p>
+    <Section id="import" title="Import">
+      <SectionText>Importing the same file twice never creates duplicates.</SectionText>
       <input
         ref={inputRef}
         type="file"
@@ -29,14 +29,16 @@ export function ImportSection() {
       />
       <button
         type="button"
-        className="drop"
+        className="mt-4 block w-full rounded-2xl border-[1.5px] border-dashed border-soft p-5.5 text-start text-soft transition hover:border-accent hover:bg-glass-strong"
         disabled={isImporting}
         onClick={() => inputRef.current.click()}
       >
-        <b>{isImporting ? 'Importing…' : 'Choose files or drop them here'}</b>
+        <b className="block font-semibold text-ink">
+          {isImporting ? 'Importing…' : 'Choose files or drop them here'}
+        </b>
         Kindle “My Clippings.txt”, a notebook exported from the Kindle app (.html), your Medium
         archive (.zip), a Readwise export (.csv) or a Gloss backup (.json)
       </button>
-    </section>
+    </Section>
   );
 }

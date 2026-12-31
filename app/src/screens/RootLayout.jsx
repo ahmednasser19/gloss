@@ -24,23 +24,34 @@ export function RootLayout() {
   useShortcuts({ n: openAddDialog, '/': search });
 
   return (
-    <>
+    <div className="grid min-h-dvh grid-cols-[232px_minmax(0,1fr)] phone:block">
       <Navigation />
       <Screen />
       {isAdding && <AddHighlightDialog />}
       <Toast />
-    </>
+    </div>
   );
 }
 
-// A new key for each address restarts the entrance animation in styles/motion.css.
+const ENTER = {
+  forward: 'animate-slide-forward',
+  back: 'animate-slide-back',
+  none: '',
+  opening: '', // each part arrives by itself: see arrive in styles/utilities.css
+};
+
+// A new key for each address restarts the entrance animation.
 function Screen() {
   const path = useMatches({ select: matches => matches.at(-1).pathname });
   const [shown, setShown] = useState({ path, direction: 'opening' });
   if (path !== shown.path) setShown({ path, direction: screenDirection(shown.path, path) });
 
   return (
-    <main key={shown.path} data-enter={shown.direction}>
+    <main
+      key={shown.path}
+      data-enter={shown.direction}
+      className={`w-full max-w-310 px-[clamp(20px,5vw,72px)] pt-11 pb-24 phone:pt-[calc(22px+env(safe-area-inset-top))] phone:pr-[max(20px,env(safe-area-inset-right))] phone:pb-[calc(116px+env(safe-area-inset-bottom))] phone:pl-[max(20px,env(safe-area-inset-left))] ${ENTER[shown.direction]}`}
+    >
       <Outlet />
     </main>
   );

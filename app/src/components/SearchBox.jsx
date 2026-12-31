@@ -4,11 +4,12 @@ export const SEARCH_ID = 'search';
 
 export function SearchBox({ label, value, onChange }) {
   return (
-    <label className="search">
+    <label className="glass flex h-10.5 w-65 items-center gap-2 rounded-[13px] px-3 text-soft focus-within:ring-2 focus-within:ring-accent phone:w-full touch:h-11.5">
       <Icon name="search" />
       <input
         id={SEARCH_ID}
         type="search"
+        className="size-full text-ink outline-none touch:text-base"
         value={value}
         onChange={event => onChange(event.target.value)}
         placeholder={label}

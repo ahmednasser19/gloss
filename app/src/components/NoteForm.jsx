@@ -1,6 +1,7 @@
 import { editHighlight } from '../lib/library.js';
 import { clean } from '../lib/text.js';
 import { ColorPicker } from './ColorPicker.jsx';
+import { textArea } from './classes.js';
 import { EditForm } from './EditForm.jsx';
 
 export function NoteForm({ highlight, onClose }) {
@@ -11,6 +12,7 @@ export function NoteForm({ highlight, onClose }) {
   const field = (
     <textarea
       name="note"
+      className={`${textArea} min-h-21`}
       dir="auto"
       aria-label="Note"
       placeholder="Write a note"

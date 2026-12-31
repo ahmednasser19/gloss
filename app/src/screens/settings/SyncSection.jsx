@@ -1,8 +1,10 @@
 import { useStore } from '@tanstack/react-store';
+import { Button } from '../../components/Button.jsx';
 import { useAccountEmail } from '../../hooks/useAccount.js';
 import { countUnsynced } from '../../lib/library.js';
 import { signOut, syncNow, syncStore } from '../../lib/sync.js';
 import { showToast } from '../../lib/toast.js';
+import { ButtonRow, Section, SectionText } from './Section.jsx';
 import { SignInForm } from './SignInForm.jsx';
 
 const STATUS_TEXT = {
@@ -23,26 +25,25 @@ export function SyncSection() {
   const email = useAccountEmail();
   const { status, error } = useStore(syncStore, sync => sync);
   return (
-    <section>
-      <h2>Sync</h2>
-      <p>
+    <Section title="Sync">
+      <SectionText>
         {email
           ? `Signed in as ${email}. ${STATUS_TEXT[status]}`
           : 'Sign in on each device to see the same library everywhere.'}
-      </p>
-      {error && <p className="err">{error}</p>}
+      </SectionText>
+      {error && <SectionText isError>{error}</SectionText>}
       {email ? (
-        <div className="row">
-          <button type="button" className="btn quiet" onClick={syncNow}>
+        <ButtonRow>
+          <Button isQuiet onClick={syncNow}>
             Sync now
-          </button>
-          <button type="button" className="btn quiet" onClick={syncAndSignOut}>
+          </Button>
+          <Button isQuiet onClick={syncAndSignOut}>
             Sign out
-          </button>
-        </div>
+          </Button>
+        </ButtonRow>
       ) : (
         <SignInForm />
       )}
-    </section>
+    </Section>
   );
 }

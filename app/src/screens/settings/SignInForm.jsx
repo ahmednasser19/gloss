@@ -1,8 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
+import { Button } from '../../components/Button.jsx';
+import { field } from '../../components/classes.js';
 import { countUnsynced } from '../../lib/library.js';
 import { signIn, UnsyncedChangesError } from '../../lib/sync.js';
 import { plural } from '../../lib/text.js';
 import { showToast } from '../../lib/toast.js';
+import { SectionText } from './Section.jsx';
 
 export function SignInForm() {
   const { mutate, reset, isPending, error } = useMutation({
@@ -24,9 +27,9 @@ export function SignInForm() {
 
   return (
     // Typing again takes back the offer to delete anything.
-    <form onSubmit={submit} onChange={reset}>
+    <form className="mt-4 grid max-w-105 gap-2.5" onSubmit={submit} onChange={reset}>
       <input
-        className="field"
+        className={field}
         name="email"
         type="email"
         required
@@ -35,7 +38,7 @@ export function SignInForm() {
         autoComplete="username"
       />
       <input
-        className="field"
+        className={field}
         name="password"
         type="password"
         required
@@ -43,10 +46,10 @@ export function SignInForm() {
         aria-label="Password"
         autoComplete="current-password"
       />
-      {error && <p className="err">{errorText(error)}</p>}
-      <button type="submit" className="btn" disabled={isPending}>
+      {error && <SectionText isError>{errorText(error)}</SectionText>}
+      <Button type="submit" disabled={isPending}>
         {isPending ? 'Signing in…' : wouldDiscard ? 'Delete them and sign in' : 'Sign in'}
-      </button>
+      </Button>
     </form>
   );
 }

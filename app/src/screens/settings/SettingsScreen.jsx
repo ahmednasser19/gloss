@@ -8,7 +8,7 @@ import { SyncSection } from './SyncSection.jsx';
 
 export function SettingsScreen() {
   return (
-    <div className="set">
+    <div className="max-w-170">
       <PageHeader title="Settings" />
       <SyncSection />
       <ExtensionSection />

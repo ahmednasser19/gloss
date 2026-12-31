@@ -1,5 +1,7 @@
+import { Button } from '../../components/Button.jsx';
 import { useLibrary } from '../../hooks/useLibrary.js';
 import { downloadFile, libraryToMarkdown, toBackup } from '../../lib/exporters.js';
+import { ButtonRow, Section, SectionText } from './Section.jsx';
 
 export function ExportSection() {
   const library = useLibrary();
@@ -8,17 +10,16 @@ export function ExportSection() {
   const exportBackup = () =>
     downloadFile('gloss-backup.json', toBackup(library), 'application/json');
   return (
-    <section>
-      <h2>Export</h2>
-      <p>Your highlights are yours. Take them out at any time.</p>
-      <div className="row">
-        <button type="button" className="btn quiet" onClick={exportMarkdown}>
+    <Section title="Export">
+      <SectionText>Your highlights are yours. Take them out at any time.</SectionText>
+      <ButtonRow>
+        <Button isQuiet onClick={exportMarkdown}>
           Export Markdown
-        </button>
-        <button type="button" className="btn quiet" onClick={exportBackup}>
+        </Button>
+        <Button isQuiet onClick={exportBackup}>
           Export backup
-        </button>
-      </div>
-    </section>
+        </Button>
+      </ButtonRow>
+    </Section>
   );
 }

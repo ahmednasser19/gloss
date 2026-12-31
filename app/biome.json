@@ -1,8 +1,9 @@
 {
   "files": {
-    "includes": ["**", "!dist", "!src/serviceWorker.js", "!src/styles", "!package-lock.json"]
+    "includes": ["**", "!dist", "!src/serviceWorker.js", "!package-lock.json"]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "css": { "parser": { "tailwindDirectives": true }, "formatter": { "quoteStyle": "single" } },
   "javascript": { "formatter": { "quoteStyle": "single", "arrowParentheses": "asNeeded" } },
   "linter": { "domains": { "react": "recommended" } }
 }

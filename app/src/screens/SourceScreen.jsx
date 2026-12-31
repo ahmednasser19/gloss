@@ -1,6 +1,7 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Cover } from '../components/Cover.jsx';
+import { textLink } from '../components/classes.js';
 import { EditSourceDialog } from '../components/EditSourceDialog.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { HighlightList } from '../components/HighlightList.jsx';
@@ -26,8 +27,11 @@ export function SourceScreen() {
   }, [title]);
 
   return (
-    <div className="read">
-      <Link className="back" to="/">
+    <div className="mx-auto max-w-180">
+      <Link
+        to="/"
+        className="mb-6.5 inline-flex min-h-8 items-center gap-1.5 font-medium text-soft hover:text-ink phone:mb-4"
+      >
         <Icon name="back" />
         Library
       </Link>
@@ -48,26 +52,35 @@ function SourceHeader({ source, highlights }) {
   const url = safeUrl(source.url);
   const origin = source.author || siteName(url);
   return (
-    <header className="head">
-      <Cover source={source} highlights={highlights} isShared />
+    <header className="arrive mb-9 flex items-end gap-6.5 phone:items-start phone:gap-5">
+      <Cover source={source} highlights={highlights} isShared isCompact />
       <div>
-        <h1 dir="auto">{source.title}</h1>
-        {origin && <p dir="auto">{origin}</p>}
-        <p>{plural(highlights.length, 'highlight')}</p>
-        <div className="links">
+        <h1
+          dir="auto"
+          className="font-read text-[34px] leading-[1.12] font-semibold tracking-[-0.015em] text-balance phone:text-[25px]"
+        >
+          {source.title}
+        </h1>
+        {origin && (
+          <p dir="auto" className="mt-2 text-soft">
+            {origin}
+          </p>
+        )}
+        <p className="text-soft">{plural(highlights.length, 'highlight')}</p>
+        <div className="mt-3.5 flex flex-wrap gap-x-4.5 gap-y-1">
           {url && (
-            <a className="link" href={url} target="_blank" rel="noopener">
+            <a className={textLink} href={url} target="_blank" rel="noopener">
               Open original
             </a>
           )}
           <button
             type="button"
-            className="link"
+            className={textLink}
             onClick={() => copyText(toMarkdown(source, highlights), 'Copied as Markdown')}
           >
             Copy as Markdown
           </button>
-          <button type="button" className="link" onClick={() => setIsEditing(true)}>
+          <button type="button" className={textLink} onClick={() => setIsEditing(true)}>
             Edit details
           </button>
         </div>

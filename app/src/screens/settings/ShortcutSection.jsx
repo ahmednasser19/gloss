@@ -1,3 +1,5 @@
+import { Button } from '../../components/Button.jsx';
+import { textLink } from '../../components/classes.js';
 import { useAccountEmail } from '../../hooks/useAccount.js';
 import {
   useConnectionCodes,
@@ -6,37 +8,37 @@ import {
 } from '../../hooks/useConnectionCodes.js';
 import { shortcutDetails } from '../../lib/supabase.js';
 import { CopyRow } from './CopyRow.jsx';
+import { ButtonRow, Section, SectionText } from './Section.jsx';
 
 export function ShortcutSection() {
   const email = useAccountEmail();
   const { data: code, mutate: createCode, isPending } = useCreateCode();
   return (
-    <section>
-      <h2>iPhone and iPad</h2>
-      <p>Add a shortcut to the Share menu, so you can select text in any app and save it here.</p>
+    <Section title="iPhone and iPad">
+      <SectionText>
+        Add a shortcut to the Share menu, so you can select text in any app and save it here.
+      </SectionText>
       {code ? (
         <ShortcutSteps details={shortcutDetails(code)} />
       ) : (
-        <div className="row">
-          <button
-            type="button"
-            className="btn"
+        <ButtonRow>
+          <Button
             disabled={!email || isPending}
             onClick={() => createCode('iPhone and iPad shortcut')}
           >
             Set up the shortcut
-          </button>
-        </div>
+          </Button>
+        </ButtonRow>
       )}
       {email && <ConnectionList />}
-    </section>
+    </Section>
   );
 }
 
 function ShortcutSteps({ details }) {
   return (
     <>
-      <ol>
+      <ol className="mt-3 grid max-w-[62ch] list-decimal gap-1.75 ps-5 text-soft [&_code]:rounded-md [&_code]:bg-hover [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-sm [&_code]:text-ink">
         <li>
           In the Shortcuts app, make a new shortcut named “Save to Gloss”. In its details, turn on{' '}
           <b>Show in Share Sheet</b> and accept only <b>Text</b>.
@@ -66,15 +68,15 @@ function ConnectionList() {
   const { data: connections = [] } = useConnectionCodes();
   const { mutate: disconnect, isPending } = useDeleteCode();
   return (
-    <ul className="list">
+    <ul className="mt-3.5">
       {connections.map(connection => (
-        <li key={connection.code_hash}>
+        <li key={connection.code_hash} className="flex items-center gap-3 py-1.5">
           <span>
             {connection.label}, added {new Date(connection.created_at).toLocaleDateString()}
           </span>
           <button
             type="button"
-            className="link bad"
+            className={`ms-auto ${textLink} text-danger`}
             disabled={isPending}
             onClick={() => disconnect(connection.code_hash)}
           >

@@ -7,6 +7,8 @@ import { useLibrary } from '../hooks/useLibrary.js';
 import { useSearch } from '../hooks/useSearch.js';
 import { plural } from '../lib/text.js';
 
+const CHIP = 'flex-none rounded-xl border border-rim bg-glass-strong px-3.25 py-2 font-medium';
+
 export function AllScreen() {
   const { highlights, tags } = useLibrary();
   return (
@@ -15,10 +17,15 @@ export function AllScreen() {
       highlights={highlights}
       emptyText="Highlights appear here as you save them."
     >
-      <nav className="chips" aria-label="Favourites and tags">
-        <Link to="/favourites">Favourites</Link>
+      <nav
+        aria-label="Favourites and tags"
+        className="hidden phone:-mx-5 phone:-mt-2.5 phone:mb-6 phone:flex phone:gap-2 phone:overflow-x-auto phone:px-5 phone:[scrollbar-width:none]"
+      >
+        <Link className={CHIP} to="/favourites">
+          Favourites
+        </Link>
         {tags.map(({ name }) => (
-          <Link key={name} to="/tag/$tag" params={{ tag: name }} dir="auto">
+          <Link key={name} className={CHIP} to="/tag/$tag" params={{ tag: name }} dir="auto">
             #{name}
           </Link>
         ))}
@@ -62,7 +69,7 @@ function ListScreen({ title, highlights, emptyText, children }) {
       </PageHeader>
       {children}
       {results.length ? (
-        <div className="feed">
+        <div className="max-w-180">
           <HighlightList highlights={results} sourceById={sourceById} showSource />
         </div>
       ) : (

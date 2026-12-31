@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Button } from './Button.jsx';
 
 // A small form inside a highlight. Ctrl+Enter (or Cmd+Enter) saves and Escape cancels.
 // field: the input. children: extra controls after the buttons.
@@ -22,15 +23,13 @@ export function EditForm({ field, saveLabel, onSave, onCancel, children }) {
   };
 
   return (
-    <form className="edit" ref={ref} onSubmit={submit} onKeyDown={onKeyDown}>
+    <form className="mt-3 grid gap-2.5" ref={ref} onSubmit={submit} onKeyDown={onKeyDown}>
       {field}
-      <div className="row">
-        <button type="submit" className="btn">
-          {saveLabel}
-        </button>
-        <button type="button" className="btn quiet" onClick={onCancel}>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Button type="submit">{saveLabel}</Button>
+        <Button isQuiet onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
         {children}
       </div>
     </form>

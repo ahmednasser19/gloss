@@ -14,7 +14,7 @@ export function HighlightList({ highlights, sourceById, showSource = false }) {
         />
       ))}
       {/* A new key makes the browser check again whether the end is near. */}
-      {highlights.length > count && <div key={count} ref={endRef} className="list-end" />}
+      {highlights.length > count && <div key={count} ref={endRef} className="h-15" />}
     </>
   );
 }

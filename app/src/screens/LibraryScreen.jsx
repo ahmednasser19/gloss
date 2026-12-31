@@ -1,5 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { Button } from '../components/Button.jsx';
+import { primaryButton, quietButton } from '../components/classes.js';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { HighlightList } from '../components/HighlightList.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -51,7 +53,7 @@ export function LibraryScreen() {
 function SearchResults({ results, sourceById }) {
   if (!results.length) return <EmptyState text="Nothing matches. Try fewer or shorter words." />;
   return (
-    <div className="feed">
+    <div className="max-w-180">
       <HighlightList highlights={results} sourceById={sourceById} showSource />
     </div>
   );
@@ -60,7 +62,7 @@ function SearchResults({ results, sourceById }) {
 function Shelf({ sources, bySource }) {
   if (!sources.length) return <EmptyState text="Nothing of this kind yet." />;
   return (
-    <div className="shelf">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(158px,1fr))] gap-8.5 max-[560px]:grid-cols-2 max-[560px]:gap-7">
       {sources.map(source => (
         <Volume key={source.id} source={source} highlights={bySource.get(source.id)} />
       ))}
@@ -75,14 +77,14 @@ function Welcome() {
       title="Start your library"
       text="Bring in what you have already highlighted, connect the browser extension, or write down a passage by hand."
     >
-      <Link className="btn" to="/settings" hash="import">
+      <Link className={primaryButton} to="/settings" hash="import">
         Import highlights
       </Link>
-      <button type="button" className="btn quiet" onClick={openAddDialog}>
+      <Button isQuiet onClick={openAddDialog}>
         Add one by hand
-      </button>
+      </Button>
       {!email && (
-        <Link className="btn quiet" to="/settings">
+        <Link className={quietButton} to="/settings">
           Sign in to sync
         </Link>
       )}

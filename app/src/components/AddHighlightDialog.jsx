@@ -6,8 +6,11 @@ import { addHighlights } from '../lib/library.js';
 import { getPreference, setPreference } from '../lib/preferences.js';
 import { clean, parseTags, safeUrl, siteName } from '../lib/text.js';
 import { showToast } from '../lib/toast.js';
+import { Button } from './Button.jsx';
 import { ColorPicker } from './ColorPicker.jsx';
+import { field, textArea } from './classes.js';
 import { Dialog } from './Dialog.jsx';
+import { FormField } from './FormField.jsx';
 
 const MAX_SUGGESTIONS = 200;
 
@@ -37,56 +40,54 @@ export function AddHighlightDialog() {
   return (
     <Dialog label="Add a highlight" onClosed={closeAddDialog}>
       {close => (
-        <form onSubmit={event => save(event, close)}>
-          <h2>Add a highlight</h2>
-          <label>
-            Passage
-            <textarea name="text" dir="auto" />
-          </label>
-          <label>
-            Note
-            <textarea name="note" dir="auto" className="short" />
-          </label>
-          <label>
-            Book or article
+        <form className="grid gap-3" onSubmit={event => save(event, close)}>
+          <h2 className="text-[19px] font-semibold">Add a highlight</h2>
+          <FormField label="Passage">
+            <textarea
+              name="text"
+              dir="auto"
+              className={`${textArea} min-h-30 font-read text-[17px]`}
+            />
+          </FormField>
+          <FormField label="Note">
+            <textarea name="note" dir="auto" className={`${textArea} min-h-15`} />
+          </FormField>
+          <FormField label="Book or article">
             <input
-              className="field"
+              className={field}
               name="title"
               dir="auto"
               list="titles"
               autoComplete="off"
               defaultValue={sourceById.get(sourceId)?.title}
             />
-          </label>
+          </FormField>
           <datalist id="titles">
             {sources.slice(0, MAX_SUGGESTIONS).map(source => (
               <option key={source.id} value={source.title} />
             ))}
           </datalist>
           <details>
-            <summary>Author, link and tags</summary>
-            <label>
-              Author
-              <input className="field" name="author" dir="auto" />
-            </label>
-            <label>
-              Link
-              <input className="field" name="url" type="url" placeholder="https://" />
-            </label>
-            <label>
-              Tags, separated by commas
-              <input className="field" name="tags" dir="auto" />
-            </label>
+            <summary className="text-soft">Author, link and tags</summary>
+            <div className="mt-3 grid gap-3">
+              <FormField label="Author">
+                <input className={field} name="author" dir="auto" />
+              </FormField>
+              <FormField label="Link">
+                <input className={field} name="url" type="url" placeholder="https://" />
+              </FormField>
+              <FormField label="Tags, separated by commas">
+                <input className={field} name="tags" dir="auto" />
+              </FormField>
+            </div>
           </details>
-          <div className="row">
+          <div className="flex flex-wrap items-center gap-2.5">
             <ColorPicker value={color} onChange={pickColor} />
-            <div className="row end">
-              <button type="button" className="btn quiet" onClick={close}>
+            <div className="ms-auto flex gap-2.5">
+              <Button isQuiet onClick={close}>
                 Cancel
-              </button>
-              <button type="submit" className="btn">
-                Add
-              </button>
+              </Button>
+              <Button type="submit">Add</Button>
             </div>
           </div>
         </form>

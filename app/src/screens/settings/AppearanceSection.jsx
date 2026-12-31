@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SegmentedControl } from '../../components/SegmentedControl.jsx';
 import { applyTheme, getPreference, setPreference } from '../../lib/preferences.js';
+import { ButtonRow, Section } from './Section.jsx';
 
 const THEMES = [
   { value: '', label: 'Match device' },
@@ -16,11 +17,10 @@ export function AppearanceSection() {
     applyTheme(next);
   };
   return (
-    <section>
-      <h2>Appearance</h2>
-      <div className="row">
+    <Section title="Appearance">
+      <ButtonRow>
         <SegmentedControl options={THEMES} value={theme} onChange={changeTheme} />
-      </div>
-    </section>
+      </ButtonRow>
+    </Section>
   );
 }
