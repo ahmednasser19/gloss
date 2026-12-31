@@ -20,18 +20,20 @@ export function readBackup(text: string) {
 }
 
 const toItem = (item: Unknown, source: Unknown): NewHighlight => ({
-  source_id: UUID.test(toText(item.source_id)) ? toText(item.source_id).toLowerCase() : undefined,
+  id: toId(item.id),
+  source_id: toId(item.source_id),
   source: {
     title: toText(source.title),
     author: toText(source.author),
     kind: KINDS.includes(source.kind) ? (source.kind as SourceKind) : 'article',
     url: safeUrl(toText(source.url)),
     cover: safeUrl(toText(source.cover)),
+    collections: toNames(source.collections),
   },
   text: toText(item.text),
   note: toText(item.note),
   color: toText(item.color),
-  tags: Array.isArray(item.tags) ? item.tags.map(tag => clean(toText(tag))).filter(Boolean) : [],
+  tags: toNames(item.tags),
   location: toText(item.location),
   favorite: item.favorite === true,
   created_at: toTime(item.created_at),
@@ -39,6 +41,12 @@ const toItem = (item: Unknown, source: Unknown): NewHighlight => ({
 
 const toText = (value: unknown) =>
   ['string', 'number'].includes(typeof value) ? String(value) : '';
+
+const toId = (value: unknown) =>
+  UUID.test(toText(value)) ? toText(value).toLowerCase() : undefined;
+
+const toNames = (value: unknown) =>
+  Array.isArray(value) ? value.map(name => clean(toText(name))).filter(Boolean) : [];
 
 function toTime(value: unknown) {
   const time = Math.round(typeof value === 'number' ? value : Date.parse(toText(value)));

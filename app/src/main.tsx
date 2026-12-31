@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { loadAccount } from './lib/account';
 import { loadLibrary } from './lib/library';
+import { startPictures } from './lib/pictures';
 import { applyTheme, getPreference } from './lib/preferences';
 import { startReview } from './lib/review';
 import { openStorage } from './lib/storage';
@@ -22,6 +23,7 @@ try {
 }
 startReview();
 startSync();
+startPictures();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element.');

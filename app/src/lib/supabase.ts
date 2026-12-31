@@ -81,6 +81,19 @@ export async function requestRest<T>(
   );
 }
 
+// Our own function on the server: supabase/functions/gloss.
+export async function requestFunction<T>(body: { action: string }, accessToken: string) {
+  const response = await fetch(`${BASE_URL}/functions/v1/gloss`, {
+    method: 'POST',
+    headers: { apikey: API_KEY, Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify(body),
+  });
+  const data = await readJson(response);
+  if (response.ok) return data as T;
+  const message = response.status === 404 ? 'The server function is not online yet.' : data.message;
+  throw new ApiError(message || `The server had a problem (${response.status})`, response.status);
+}
+
 // Codes let the extension and the iPhone shortcut save highlights without a password.
 export const extensionCode = (code: string) =>
   `gloss_${btoa(JSON.stringify({ u: BASE_URL, k: API_KEY, c: code }))}`;

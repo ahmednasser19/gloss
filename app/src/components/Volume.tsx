@@ -5,9 +5,11 @@ import { deleteHighlights } from '../lib/library';
 import { openedSourceStore, setOpenedSource } from '../lib/motion';
 import { plural, siteName } from '../lib/text';
 import type { Highlight, Source } from '../types';
+import { CollectionsDialog } from './CollectionsDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Cover } from './Cover';
 import { EditSourceDialog } from './EditSourceDialog';
+import { MergeDialog } from './MergeDialog';
 import { QuickActions } from './QuickActions';
 
 interface VolumeProps {
@@ -17,7 +19,9 @@ interface VolumeProps {
 
 // One source on the library shelf.
 export function Volume({ source, highlights }: VolumeProps) {
-  const [openDialog, setOpenDialog] = useState<'edit' | 'delete' | null>(null);
+  const [openDialog, setOpenDialog] = useState<'edit' | 'collections' | 'merge' | 'delete' | null>(
+    null,
+  );
   const isOpened = useStore(openedSourceStore, id => id === source.id);
   const site = siteName(source.url);
   const origin = source.kind === 'book' ? source.author : site || source.author;
@@ -50,6 +54,12 @@ export function Volume({ source, highlights }: VolumeProps) {
           actions={[
             { icon: 'note', label: 'Edit details', onClick: () => setOpenDialog('edit') },
             {
+              icon: 'folder',
+              label: 'Collections',
+              onClick: () => setOpenDialog('collections'),
+            },
+            { icon: 'merge', label: 'Merge with…', onClick: () => setOpenDialog('merge') },
+            {
               icon: 'trash',
               label: 'Delete',
               isDanger: true,
@@ -59,6 +69,8 @@ export function Volume({ source, highlights }: VolumeProps) {
         />
       </div>
       {openDialog === 'edit' && <EditSourceDialog source={source} onClosed={closeDialog} />}
+      {openDialog === 'collections' && <CollectionsDialog source={source} onClosed={closeDialog} />}
+      {openDialog === 'merge' && <MergeDialog source={source} onClosed={closeDialog} />}
       {openDialog === 'delete' && (
         <ConfirmDialog
           title={`Delete “${source.title}”?`}

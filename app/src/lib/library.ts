@@ -20,6 +20,7 @@ export interface Library {
   highlightById: Map<string, Highlight>;
   sourceById: Map<string, Source>;
   tags: { name: string; count: number }[];
+  collections: string[];
 }
 
 // What the screens show. It is rebuilt by refreshLibrary, after rows change.
@@ -69,6 +70,9 @@ function buildLibrary(): Library {
     tags: [...tagCounts]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count),
+    collections: [...new Set(sources.flatMap(source => source.collections))].sort((a, b) =>
+      a.localeCompare(b),
+    ),
   };
 }
 
@@ -85,8 +89,16 @@ function publishEdit() {
   for (const listener of editListeners) listener();
 }
 
+// Rows saved by an older version of Gloss lack the newest columns.
+const NEW_COLUMNS: { [T in TableName]: Partial<TableRows[T]> } = {
+  sources: { collections: [], merged_into: null },
+  highlights: {},
+};
+
 async function loadTable<T extends TableName>(table: T) {
-  for (const row of await readRows(table)) tables[table].set(row.id, row);
+  for (const row of await readRows(table)) {
+    tables[table].set(row.id, { ...NEW_COLUMNS[table], ...row });
+  }
 }
 
 export async function loadLibrary() {
@@ -163,6 +175,39 @@ export async function editSource(id: string, patch: Partial<Source>) {
   if (source) await saveEdits('sources', [changed(source, patch)]);
 }
 
+// Moves everything from one source to another, and offers to undo it. The old source stays as a
+// signpost, so highlights that arrive under its name later end up in the right place too.
+export async function mergeSources(from: Source, into: Source) {
+  const moved = [...tables.highlights.values()].filter(row => row.source_id === from.id);
+  const signposts = [...tables.sources.values()].filter(row => row.merged_into === from.id);
+  const move = async (sourceId: string, intoPatch: Partial<Source>, target: string | null) => {
+    const kept = getRow('sources', into.id) ?? into;
+    await saveEdits('sources', [
+      changed(kept, intoPatch),
+      changed(getRow('sources', from.id) ?? from, { merged_into: target }),
+      ...signposts.map(row => changed(getRow('sources', row.id) ?? row, { merged_into: sourceId })),
+    ]);
+    await editHighlights(
+      moved.map(row => row.id),
+      () => ({ source_id: sourceId }),
+    );
+  };
+
+  const { author, url, cover, collections, merged_into } = into;
+  const completed = {
+    author: author || from.author,
+    url: url || from.url,
+    cover: cover || from.cover,
+    collections: [...new Set([...collections, ...from.collections])],
+    merged_into: null,
+  };
+  await move(into.id, completed, into.id);
+  showToast('Merged', {
+    label: 'Undo',
+    onClick: () => move(from.id, { author, url, cover, collections, merged_into }, null),
+  });
+}
+
 // ---- adding ----
 const newSource = (id: string, source: NewSource & Pick<Source, 'kind'>): Source => ({
   id,
@@ -171,6 +216,8 @@ const newSource = (id: string, source: NewSource & Pick<Source, 'kind'>): Source
   kind: source.kind,
   url: source.url || '',
   cover: source.cover || '',
+  collections: source.collections || [],
+  merged_into: null,
   created_at: Date.now(),
   updated_at: Date.now(),
   deleted: false,
@@ -239,10 +286,12 @@ export async function addHighlights(items: NewHighlight[], { live = false } = {}
       sources.set(sourceId, changed(knownSource, { deleted: false }));
     }
 
-    const id = await makeHighlightId(sourceId, item.text, item.note);
+    // The id still comes from the old name, so nothing is saved twice after merging.
+    const id = item.id || (await makeHighlightId(sourceId, item.text, item.note));
+    const shelfId = knownSource?.merged_into || sourceId;
     const existing = highlights.get(id) || getRow('highlights', id);
     if (!existing || (existing.deleted && live)) {
-      highlights.set(id, newHighlight(id, sourceId, item, existing));
+      highlights.set(id, newHighlight(id, shelfId, item, existing));
       added++;
       continue;
     }

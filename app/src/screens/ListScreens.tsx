@@ -1,5 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { chip } from '../components/classes';
 import { EmptyState } from '../components/EmptyState';
 import { HighlightList } from '../components/HighlightList';
 import { PageHeader } from '../components/PageHeader';
@@ -8,8 +9,6 @@ import { useLibrary } from '../hooks/useLibrary';
 import { useSearch } from '../hooks/useSearch';
 import { plural } from '../lib/text';
 import type { Highlight } from '../types';
-
-const CHIP = 'flex-none rounded-xl border border-rim bg-glass-strong px-3.25 py-2 font-medium';
 
 export function AllScreen() {
   const { highlights, tags } = useLibrary();
@@ -23,11 +22,11 @@ export function AllScreen() {
         aria-label="Favourites and tags"
         className="hidden phone:-mx-5 phone:-mt-2.5 phone:mb-6 phone:flex phone:gap-2 phone:overflow-x-auto phone:px-5 phone:[scrollbar-width:none]"
       >
-        <Link className={CHIP} to="/favourites">
+        <Link className={chip} to="/favourites">
           Favourites
         </Link>
         {tags.map(({ name }) => (
-          <Link key={name} className={CHIP} to="/tag/$tag" params={{ tag: name }} dir="auto">
+          <Link key={name} className={chip} to="/tag/$tag" params={{ tag: name }} dir="auto">
             #{name}
           </Link>
         ))}

@@ -8,6 +8,9 @@ export const primaryButton = `${button} glossy text-on-accent hover:brightness-1
 export const dangerButton = `${button} bg-danger text-page hover:brightness-106`;
 export const quietButton = `${button} glass-raised text-ink`;
 
+export const chip =
+  'flex-none rounded-xl border border-rim bg-glass-strong px-3.25 py-2 font-medium aria-pressed:border-accent aria-pressed:text-accent touch:min-h-11';
+
 export const textLink =
   'inline-flex min-h-7.5 items-center gap-1.5 font-semibold text-accent hover:underline touch:min-h-11';
 

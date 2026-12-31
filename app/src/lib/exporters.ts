@@ -5,11 +5,12 @@ export function toBackup({ highlights, sourceById }: Library) {
   const items = highlights.flatMap((h): NewHighlight[] => {
     const source = sourceById.get(h.source_id);
     if (!source) return [];
-    const { title, author, kind, url, cover } = source;
+    const { title, author, kind, url, cover, collections } = source;
     return [
       {
+        id: h.id,
         source_id: h.source_id,
-        source: { title, author, kind, url, cover },
+        source: { title, author, kind, url, cover, collections },
         text: h.text,
         note: h.note,
         color: h.color,
@@ -40,7 +41,7 @@ export function toMarkdown(source: Source, highlights: Highlight[]) {
 export const libraryToMarkdown = ({ sources, bySource }: Library) =>
   sources.map(source => toMarkdown(source, bySource.get(source.id) ?? [])).join('\n');
 
-export function downloadFile(name: string, content: string, type: string) {
+export function downloadFile(name: string, content: BlobPart, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement('a');
   link.href = url;

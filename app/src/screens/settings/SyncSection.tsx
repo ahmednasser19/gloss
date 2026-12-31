@@ -2,6 +2,7 @@ import { useStore } from '@tanstack/react-store';
 import { Button } from '../../components/Button';
 import { useAccountEmail } from '../../hooks/useAccount';
 import { countUnsynced } from '../../lib/library';
+import { turnOffReminder } from '../../lib/reminders';
 import { type SyncStatus, signOut, syncNow, syncStore } from '../../lib/sync';
 import { showToast } from '../../lib/toast';
 import { ButtonRow, Section, SectionText } from './Section';
@@ -18,6 +19,7 @@ const STATUS_TEXT: Record<SyncStatus, string> = {
 async function syncAndSignOut() {
   await syncNow();
   if (countUnsynced()) showToast('Some changes are not synced yet. They stay on this device.');
+  await turnOffReminder().catch(() => {}); // offline: it stops when this device is next signed in
   await signOut();
 }
 

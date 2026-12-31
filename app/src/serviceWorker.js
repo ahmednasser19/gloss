@@ -28,3 +28,25 @@ self.addEventListener('fetch', event => {
   const key = request.mode === 'navigate' ? '/' : request;
   event.respondWith(caches.match(key).then(saved => saved ?? fetch(request)));
 });
+
+// The daily reminder. It arrives empty, so the words are here.
+self.addEventListener('push', event => {
+  event.waitUntil(
+    self.registration.showNotification('Time to review', {
+      body: 'A few of your highlights are ready to read again.',
+      icon: '/icons/icon-192.png',
+      tag: 'review', // replaces yesterday's, if it is still there
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const open = async () => {
+    const [page] = await self.clients.matchAll({ type: 'window' });
+    if (!page) return self.clients.openWindow('/review');
+    await page.focus();
+    return page.navigate('/review');
+  };
+  event.waitUntil(open());
+});

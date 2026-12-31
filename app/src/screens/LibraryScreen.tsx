@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useStore } from '@tanstack/react-store';
 import { Button } from '../components/Button';
-import { primaryButton, quietButton } from '../components/classes';
+import { chip, primaryButton, quietButton } from '../components/classes';
 import { EmptyState } from '../components/EmptyState';
 import { HighlightList } from '../components/HighlightList';
+import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { SearchBox } from '../components/SearchBox';
 import { SegmentedControl } from '../components/SegmentedControl';
@@ -12,10 +13,9 @@ import { useAccountEmail } from '../hooks/useAccount';
 import { useLibrary } from '../hooks/useLibrary';
 import { useSearch } from '../hooks/useSearch';
 import { openAddDialog } from '../lib/addDialog';
+import { type KindFilter, setShelf, shelfStore } from '../lib/shelf';
 import { plural } from '../lib/text';
-import type { Highlight, Source, SourceKind } from '../types';
-
-type KindFilter = 'all' | SourceKind;
+import type { Highlight, Source } from '../types';
 
 const KINDS: { value: KindFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -25,9 +25,10 @@ const KINDS: { value: KindFilter; label: string }[] = [
 ];
 
 export function LibraryScreen() {
-  const { highlights, sources, bySource, sourceById } = useLibrary();
+  const { highlights, sources, bySource, sourceById, collections } = useLibrary();
   const { query, setQuery, results, isSearching } = useSearch(highlights, sourceById);
-  const [kind, setKind] = useState<KindFilter>('all');
+  const { kind, collection: chosen } = useStore(shelfStore, shelf => shelf);
+  const collection = collections.includes(chosen) ? chosen : ''; // it may have been emptied
 
   if (!highlights.length) return <Welcome />;
 
@@ -39,17 +40,56 @@ export function LibraryScreen() {
     <>
       <PageHeader title="Library" subtitle={subtitle}>
         <SearchBox label="Search everything" value={query} onChange={setQuery} />
-        {!isSearching && <SegmentedControl options={KINDS} value={kind} onChange={setKind} />}
+        {!isSearching && (
+          <SegmentedControl
+            options={KINDS}
+            value={kind}
+            onChange={value => setShelf({ kind: value })}
+          />
+        )}
+        <Link className={quietButton} to="/ask">
+          <Icon name="ask" />
+          Ask
+        </Link>
       </PageHeader>
       {isSearching ? (
         <SearchResults results={results} sourceById={sourceById} />
       ) : (
-        <Shelf
-          sources={sources.filter(source => kind === 'all' || source.kind === kind)}
-          bySource={bySource}
-        />
+        <>
+          {collections.length > 0 && <CollectionChips names={collections} chosen={collection} />}
+          <Shelf
+            sources={sources.filter(
+              source =>
+                (kind === 'all' || source.kind === kind) &&
+                (!collection || source.collections.includes(collection)),
+            )}
+            bySource={bySource}
+          />
+        </>
       )}
     </>
+  );
+}
+
+function CollectionChips({ names, chosen }: { names: string[]; chosen: string }) {
+  return (
+    <fieldset
+      aria-label="Collections"
+      className="-mt-2 mb-7 flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none]"
+    >
+      {['', ...names].map(name => (
+        <button
+          key={name}
+          type="button"
+          dir="auto"
+          className={chip}
+          aria-pressed={name === chosen}
+          onClick={() => setShelf({ collection: name })}
+        >
+          {name || 'Everything'}
+        </button>
+      ))}
+    </fieldset>
   );
 }
 

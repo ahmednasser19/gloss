@@ -9,6 +9,7 @@ import { Note } from './Note';
 import { NoteForm } from './NoteForm';
 import { Passage } from './Passage';
 import { PassageForm } from './PassageForm';
+import { ShareDialog } from './ShareDialog';
 import { SourceImage } from './SourceImage';
 import { TagForm } from './TagForm';
 
@@ -35,6 +36,7 @@ export const HighlightCard = memo(function HighlightCard({
   onToggle,
 }: HighlightCardProps) {
   const [openForm, setOpenForm] = useState<FormName | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const { id, text, note, color, tags, location } = highlight;
   const closeForm = () => setOpenForm(null);
@@ -84,10 +86,14 @@ export const HighlightCard = memo(function HighlightCard({
             highlight={highlight}
             source={source}
             onOpenForm={setOpenForm}
+            onShare={() => setIsSharing(true)}
             onDelete={remove}
           />
         )}
       </footer>
+      {isSharing && (
+        <ShareDialog highlight={highlight} source={source} onClosed={() => setIsSharing(false)} />
+      )}
     </article>
   );
 });
@@ -163,10 +169,11 @@ interface ActionsProps {
   highlight: Highlight;
   source: Source;
   onOpenForm: (form: FormName) => void;
+  onShare: () => void;
   onDelete: () => void;
 }
 
-function Actions({ highlight, source, onOpenForm, onDelete }: ActionsProps) {
+function Actions({ highlight, source, onOpenForm, onShare, onDelete }: ActionsProps) {
   const { id, text, note, favorite } = highlight;
   const origin = [source.title, source.author].filter(Boolean).join(', ');
   return (
@@ -189,6 +196,7 @@ function Actions({ highlight, source, onOpenForm, onDelete }: ActionsProps) {
         label="Copy"
         onClick={() => copyText(`${text || note}\n\n${origin}`)}
       />
+      <IconButton icon="share" label="Share as a picture" onClick={onShare} />
       <IconButton icon="trash" label="Delete" onClick={onDelete} />
     </div>
   );
@@ -205,7 +213,7 @@ function IconButton({ icon, label, pressed, onClick }: IconButtonProps) {
   return (
     <button
       type="button"
-      className="grid size-9 place-items-center rounded-[10px] text-soft transition duration-200 ease-spring hover:bg-hover hover:text-ink active:scale-95 aria-pressed:text-accent aria-pressed:[&_svg]:fill-current touch:size-11"
+      className="grid size-9 place-items-center rounded-[10px] text-soft transition duration-200 ease-spring hover:bg-hover hover:text-ink active:scale-95 aria-pressed:text-accent aria-pressed:[&_svg]:fill-current touch:h-11 touch:w-10"
       aria-label={label}
       aria-pressed={pressed}
       title={label}

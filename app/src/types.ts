@@ -17,6 +17,8 @@ export interface Source extends Row {
   kind: SourceKind;
   url: string;
   cover: string;
+  collections: string[];
+  merged_into: string | null; // the source that took over its highlights
 }
 
 export interface Highlight extends Row {
@@ -44,8 +46,10 @@ export interface NewSource {
   author?: string;
   url?: string;
   cover?: string;
+  collections?: string[];
 }
 export interface NewHighlight {
+  id?: string;
   source: NewSource;
   source_id?: string;
   text?: string;

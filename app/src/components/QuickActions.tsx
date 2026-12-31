@@ -2,7 +2,7 @@ import { type CSSProperties, useId, useRef, useState } from 'react';
 import { joinClasses } from './classes';
 import { Icon, type IconName } from './Icon';
 
-const ROOM_BELOW = 130; // the height of a menu with two actions, and a little space
+const ROW_HEIGHT = 44;
 
 export interface QuickAction {
   icon: IconName;
@@ -26,7 +26,7 @@ export function QuickActions({ label, actions }: QuickActionsProps) {
   const placeMenu = () => {
     const box = buttonRef.current?.getBoundingClientRect();
     if (!box) return;
-    const isAbove = box.bottom + ROOM_BELOW > window.innerHeight;
+    const isAbove = box.bottom + (actions.length + 1) * ROW_HEIGHT > window.innerHeight;
     setPosition({
       left: Math.max(12, box.right + window.scrollX - 200),
       top: (isAbove ? box.top : box.bottom) + window.scrollY,

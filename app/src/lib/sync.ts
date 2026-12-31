@@ -12,7 +12,14 @@ import {
   saveRows,
 } from './library';
 import { resetReview } from './review';
-import { ApiError, endSession, type RestOptions, requestRest, requestSession } from './supabase';
+import {
+  ApiError,
+  endSession,
+  type RestOptions,
+  requestFunction,
+  requestRest,
+  requestSession,
+} from './supabase';
 import { errorMessage } from './toast';
 
 const PAGE_SIZE = 1000;
@@ -75,8 +82,11 @@ async function getAccessToken() {
   }
 }
 
-const request = async <T = null>(path: string, options?: RestOptions) =>
+export const request = async <T = null>(path: string, options?: RestOptions) =>
   requestRest<T>(path, await getAccessToken(), options);
+
+export const callServer = async <T>(body: { action: string } & Record<string, unknown>) =>
+  requestFunction<T>(body, await getAccessToken());
 
 // ---- syncing ----
 let running: Promise<void> | null = null;

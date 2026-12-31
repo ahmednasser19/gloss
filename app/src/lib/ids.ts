@@ -4,10 +4,12 @@ import { squash } from './text';
 // The same text always gets the same id, so importing twice never makes duplicates.
 // Keep these rules the same as gloss_source_key and gloss_id in database/setup.sql.
 
+// Leaves out words in brackets, such as an edition, but keeps a volume number.
+const BRACKETS = /\((?![^)]*(?:vol|volume|book|part|#)[. ]*[0-9])(?! *[0-9]{1,3} *\))[^)]*\)/g;
 const TRACKING = /([?&])(utm_[^=&]*|source|sk|gi|fbclid|gclid|mc_cid|mc_eid)=[^&]*/g;
 
 export function sourceKey({ kind, title, url }: NewSource) {
-  if (kind === 'book') return `book:${squash(title.replace(/\([^)]*\)/g, ' ').toLowerCase())}`;
+  if (kind === 'book') return `book:${squash(title.toLowerCase().replace(BRACKETS, ' '))}`;
 
   const address = (url || '').trim();
   if (!address) return `title:${squash(title).toLowerCase()}`;

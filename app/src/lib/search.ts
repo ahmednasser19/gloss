@@ -4,7 +4,7 @@ import { fold } from './text';
 // Rows are replaced when edited, so a remembered text stays correct for as long as both rows live.
 const remembered = new WeakMap<Highlight, { source?: Source; text: string }>();
 
-function searchText(highlight: Highlight, source?: Source) {
+export function searchText(highlight: Highlight, source?: Source) {
   const known = remembered.get(highlight);
   if (known && known.source === source) return known.text;
   const parts = [
