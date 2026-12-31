@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useStore } from '@tanstack/react-store';
-import { type PointerEvent, useState } from 'react';
+import { useState } from 'react';
 import { deleteHighlights } from '../lib/library';
 import { openedSourceStore, setOpenedSource } from '../lib/motion';
 import { plural, siteName } from '../lib/text';
@@ -23,32 +23,23 @@ export function Volume({ source, highlights }: VolumeProps) {
     null,
   );
   const isOpened = useStore(openedSourceStore, id => id === source.id);
-  const site = siteName(source.url);
-  const origin = source.kind === 'book' ? source.author : site || source.author;
   const count = plural(highlights.length, 'highlight');
   const closeDialog = () => setOpenDialog(null);
 
   return (
-    <div className="arrive lazy-draw-88 relative -m-3.5 self-start">
+    <div className="arrive lazy-draw-76 relative -m-3.5 self-start">
       <Link
         className="block p-3.5"
         to="/source/$sourceId"
         params={{ sourceId: source.id }}
         onClick={() => setOpenedSource(source.id)}
-        onPointerMove={leanTowardsPointer}
       >
-        <Cover source={source} highlights={highlights} isShared={isOpened} />
-        <p dir="auto" className="mt-3.25 line-clamp-2 leading-[1.35] font-semibold">
-          {source.title}
-        </p>
-        {origin && (
-          <small dir="auto" className="mt-0.75 block truncate pe-9 text-sm text-soft">
-            {origin}
-          </small>
-        )}
-        <small className="text-sm text-soft">{count}</small>
+        <Cover source={source} isShared={isOpened} />
+        <small dir="auto" className="mt-3 block truncate pe-9 text-sm text-soft">
+          {[siteName(source.url), count].filter(Boolean).join(' · ')}
+        </small>
       </Link>
-      <div className="absolute end-1.5 bottom-1.5">
+      <div className="absolute end-1.5 bottom-1.5 touch:bottom-0.5">
         <QuickActions
           label={`Actions for ${source.title}`}
           actions={[
@@ -82,20 +73,4 @@ export function Volume({ source, highlights }: VolumeProps) {
       )}
     </div>
   );
-}
-
-// The volume tilts towards the mouse and its shine follows (see cover-lean in styles/utilities.css).
-function leanTowardsPointer({
-  pointerType,
-  currentTarget,
-  clientX,
-  clientY,
-}: PointerEvent<HTMLElement>) {
-  if (pointerType !== 'mouse') return;
-  const box = currentTarget.getBoundingClientRect();
-  const x = (clientX - box.left) / box.width - 0.5;
-  const y = (clientY - box.top) / box.height - 0.5;
-  currentTarget.style.setProperty('--rx', `${(-y * 9).toFixed(1)}deg`);
-  currentTarget.style.setProperty('--ry', `${(x * 13).toFixed(1)}deg`);
-  currentTarget.style.setProperty('--shine', `${(x * 50).toFixed(0)}px`);
 }

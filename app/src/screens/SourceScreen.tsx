@@ -60,7 +60,7 @@ function SourceHeader({ source, highlights }: SourceHeaderProps) {
   const origin = source.author || siteName(url);
   return (
     <header className="arrive mb-9 flex items-end gap-6.5 phone:items-start phone:gap-5">
-      <Cover source={source} highlights={highlights} isShared isCompact />
+      <Cover source={source} isShared isCompact />
       <div>
         <h1
           dir="auto"

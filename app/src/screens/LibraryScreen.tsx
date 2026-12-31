@@ -4,6 +4,7 @@ import { Button } from '../components/Button';
 import { chip, primaryButton, quietButton } from '../components/classes';
 import { EmptyState } from '../components/EmptyState';
 import { HighlightList } from '../components/HighlightList';
+import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { SearchBox } from '../components/SearchBox';
 import { SegmentedControl } from '../components/SegmentedControl';
@@ -12,6 +13,7 @@ import { useAccountEmail } from '../hooks/useAccount';
 import { useLibrary } from '../hooks/useLibrary';
 import { useSearch } from '../hooks/useSearch';
 import { openAddDialog } from '../lib/addDialog';
+import { remainingIds, reviewStore } from '../lib/review';
 import { type KindFilter, setShelf, shelfStore } from '../lib/shelf';
 import { plural } from '../lib/text';
 import type { Highlight, Source } from '../types';
@@ -51,6 +53,7 @@ export function LibraryScreen() {
         <SearchResults results={results} sourceById={sourceById} />
       ) : (
         <>
+          <ReviewInvitation />
           {collections.length > 0 && <CollectionChips names={collections} chosen={collection} />}
           <Shelf
             sources={sources.filter(
@@ -63,6 +66,27 @@ export function LibraryScreen() {
         </>
       )}
     </>
+  );
+}
+
+// The first thing to do each day. It goes away once today’s set is finished.
+function ReviewInvitation() {
+  const count = useStore(reviewStore, set => remainingIds(set).length);
+  if (!count) return null;
+  return (
+    <Link
+      to="/review"
+      className="glass arrive mb-8 flex items-center gap-4 rounded-[20px] p-4 transition duration-200 ease-spring active:scale-98"
+    >
+      <span className="glossy grid size-11 flex-none place-items-center rounded-xl text-on-accent">
+        <Icon name="review" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block font-semibold">Today’s review</b>
+        <span className="text-soft">{plural(count, 'highlight')} to read again</span>
+      </span>
+      <span className="font-semibold text-accent">Start</span>
+    </Link>
   );
 }
 

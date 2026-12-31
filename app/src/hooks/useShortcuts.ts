@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent } from 'react';
 
 const isTyping = (target: EventTarget | null) =>
-  target instanceof Element && target.closest('input, textarea, select, dialog') !== null;
+  target instanceof Element &&
+  target.closest('input, textarea, select, [role="dialog"], [role="menu"]') !== null;
 
 // shortcuts: { key: action }. Ignored while typing or in a dialog.
 export function useShortcuts(shortcuts: Record<string, () => void>) {

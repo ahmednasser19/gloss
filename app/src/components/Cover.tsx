@@ -1,11 +1,10 @@
 import type { CSSProperties } from 'react';
+import { cn } from '../lib/cn';
 import { siteName } from '../lib/text';
-import type { Highlight, Source } from '../types';
-import { joinClasses, TINTS } from './classes';
+import type { Source } from '../types';
 import { SourceImage } from './SourceImage';
 
 const BOOK_COLORS = ['#27357e', '#84303f', '#1f5b56', '#8a5a12', '#573a72', '#3b4a5a'];
-const MAX_FLAGS = 13;
 
 const BOOK_FACE =
   'rounded-l-[5px] rounded-r-[10px] bg-(--book) text-white shadow-[inset_7px_0_0_#0000001f,0_8px_14px_-8px_var(--shade)]';
@@ -15,13 +14,12 @@ const SHEET_FACE =
 
 interface CoverProps {
   source: Source;
-  highlights: Highlight[];
   isShared?: boolean; // this cover grows into, or shrinks from, the source's page
   isCompact?: boolean; // the small version at the top of that page
 }
 
-// A source drawn as a volume, with coloured flags at its edge standing for its highlights.
-export function Cover({ source, highlights, isShared = false, isCompact = false }: CoverProps) {
+// A source drawn as a book or a sheet of paper.
+export function Cover({ source, isShared = false, isCompact = false }: CoverProps) {
   const isBook = source.kind === 'book';
   const isPictureOnTop = !isBook && !isCompact;
   const style = {
@@ -42,12 +40,11 @@ export function Cover({ source, highlights, isShared = false, isCompact = false 
 
   return (
     <div
-      className={`relative aspect-3/4 ${isCompact ? 'w-28 flex-none phone:w-21' : 'cover-lean'}`}
+      className={`relative aspect-3/4 ${isCompact ? 'w-28 flex-none phone:w-21' : 'cover-lift'}`}
       style={style}
     >
-      <Flags highlights={highlights} />
-      <div className={joinClasses(face)}>
-        <strong dir="auto" className={joinClasses(title)}>
+      <div className={cn(face)}>
+        <strong dir="auto" className={cn(title)}>
           {source.title}
         </strong>
         {!isCompact && (
@@ -65,21 +62,4 @@ export function Cover({ source, highlights, isShared = false, isCompact = false 
       </div>
     </div>
   );
-}
-
-function Flags({ highlights }: { highlights: Highlight[] }) {
-  const flags = pickEvenly(highlights, MAX_FLAGS);
-  const spacing = 86 / Math.max(flags.length, 6);
-  return flags.map((highlight, index) => (
-    <i
-      key={highlight.id}
-      className={`absolute -right-2.25 h-1.75 w-6.5 rounded-r-[3px] bg-(--tint) bg-linear-to-b from-white/50 to-transparent to-60% ${TINTS[highlight.color]}`}
-      style={{ top: `${6 + (index + 0.5) * spacing}%` }}
-    />
-  ));
-}
-
-function pickEvenly<T>(list: T[], max: number): T[] {
-  if (list.length <= max) return list;
-  return Array.from({ length: max }, (_, index) => list[Math.floor((index * list.length) / max)]);
 }

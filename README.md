@@ -8,7 +8,7 @@ A private home for everything you highlight. Gloss collects passages and notes f
 - **Use:** share a highlight as a picture
 - **Own your data:** works offline, syncs through your own Supabase project, and exports to Markdown or a backup file
 
-Built with TypeScript, React, TanStack Router, Store and Query, Tailwind CSS, Vite, Biome and Supabase.
+Built with TypeScript, React, TanStack Router, Store and Query, Tailwind CSS, Radix (the base of shadcn/ui), Motion, Vite, Biome and Supabase.
 
 # Setup
 
@@ -33,7 +33,7 @@ You need Node.js. In the `app` folder:
 | `npm run format` | Checks and tidies the code with Biome |
 | `npm run build` | Checks the types and creates `app/dist`, the finished app |
 
-The app uses React with TanStack Router (addresses), Store (shared state) and Query (connection codes). It is styled with Tailwind CSS: the classes are in the components, and lists used more than once are in `components/classes.ts`.
+The app uses React with TanStack Router (addresses), Store (shared state) and Query (connection codes). It is styled with Tailwind CSS: the classes are in the components, and lists used more than once are in `components/classes.ts`. Menus and dialogs follow shadcn/ui: Radix does the behaviour and the classes are our own. Motion (Framer Motion) animates dialogs, messages and review cards; it loads just after the app opens.
 
 | Folder in `app/src` | What it holds |
 | --- | --- |

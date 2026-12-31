@@ -1,9 +1,10 @@
 import { type SubmitEvent, useState } from 'react';
 import { deleteHighlights, editHighlights } from '../lib/library';
-import { type Color, parseTags, readField } from '../lib/text';
+import { type Color, parseTags, plural, readField } from '../lib/text';
 import type { Highlight } from '../types';
 import { Button } from './Button';
 import { ColorPicker } from './ColorPicker';
+import { ConfirmDialog } from './ConfirmDialog';
 import { field, textLink } from './classes';
 
 interface SelectionBarProps {
@@ -16,6 +17,7 @@ interface SelectionBarProps {
 
 // What you can do with all ticked highlights at once.
 export function SelectionBar({ selected, total, onSelectAll, onClear, onDone }: SelectionBarProps) {
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isTagging, setIsTagging] = useState(false);
   const ids = selected.map(highlight => highlight.id);
   const isAllSelected = selected.length === total;
@@ -77,12 +79,21 @@ export function SelectionBar({ selected, total, onSelectAll, onClear, onDone }: 
             <Button isQuiet onClick={toggleFavorite}>
               {isAllFavorite && selected.length ? 'Unstar' : 'Star'}
             </Button>
-            <Button isQuiet onClick={remove}>
+            <Button isQuiet onClick={() => setIsDeleting(true)}>
               Delete
             </Button>
           </div>
         )}
       </fieldset>
+      {isDeleting && (
+        <ConfirmDialog
+          title={`Delete ${plural(ids.length, 'highlight')}?`}
+          text="This deletes them on all your devices."
+          confirmLabel="Delete"
+          onConfirm={remove}
+          onClosed={() => setIsDeleting(false)}
+        />
+      )}
     </section>
   );
 }

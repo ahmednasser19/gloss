@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   findPicture,
@@ -51,9 +51,8 @@ test('volumes of a series stay apart, editions of a book do not', () => {
 // Opens the library and one of the actions behind a card's three dots.
 async function chooseAction(title: string, action: string) {
   const { user } = openApp();
-  const button = await screen.findByRole('button', { name: `Actions for ${title}` });
-  await user.click(button);
-  await user.click(within(button.parentElement as HTMLElement).getByText(action));
+  await user.click(await screen.findByRole('button', { name: `Actions for ${title}` }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
   return user;
 }
 

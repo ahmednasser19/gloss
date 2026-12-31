@@ -27,10 +27,9 @@ export function CollectionsDialog({ source, onClosed }: CollectionsDialogProps) 
   };
 
   return (
-    <Dialog label="Collections" onClosed={onClosed}>
+    <Dialog title="Collections" onClosed={onClosed}>
       {close => (
         <form className="grid gap-3" onSubmit={event => save(event, close)}>
-          <h2 className="text-[19px] font-semibold">Collections</h2>
           {collections.length > 0 && (
             <ul className="max-h-[40vh] overflow-y-auto">
               {collections.map(name => (

@@ -27,13 +27,10 @@ export function ConfirmDialog({
   };
 
   return (
-    <Dialog label={title} onClosed={finish}>
+    <Dialog title={title} onClosed={finish}>
       {close => (
         <>
-          <h2 dir="auto" className="text-[19px] font-semibold wrap-anywhere">
-            {title}
-          </h2>
-          <p className="mt-2 text-soft">{text}</p>
+          <p className="text-soft">{text}</p>
           <div className="mt-6 flex justify-end gap-2.5">
             <Button isQuiet onClick={close}>
               Cancel

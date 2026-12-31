@@ -28,10 +28,9 @@ export function MergeDialog({ source, onClosed }: MergeDialogProps) {
   };
 
   return (
-    <Dialog label="Merge" onClosed={finish}>
+    <Dialog title="Merge with another" onClosed={finish}>
       {close => (
         <div className="grid gap-3">
-          <h2 className="text-[19px] font-semibold">Merge with another</h2>
           <p className="text-soft">
             The highlights of “<span dir="auto">{source.title}</span>” move to the one you choose,
             which keeps its own title.

@@ -1,8 +1,7 @@
-import { type CSSProperties, useId, useRef, useState } from 'react';
-import { joinClasses } from './classes';
+import { DropdownMenu } from 'radix-ui';
+import { cn } from '../lib/cn';
+import { iconButton } from './classes';
 import { Icon, type IconName } from './Icon';
-
-const ROW_HEIGHT = 44;
 
 export interface QuickAction {
   icon: IconName;
@@ -16,64 +15,45 @@ interface QuickActionsProps {
   actions: QuickAction[];
 }
 
-// A three dots button with a small menu. The browser closes the menu on Escape or a click outside.
+// The chosen action may have opened a form. Then the cursor stays there.
+const keepNewFocus = (event: Event) => {
+  if (document.activeElement !== document.body) event.preventDefault();
+};
+
+// A three dots button with a small menu.
 export function QuickActions({ label, actions }: QuickActionsProps) {
-  const menuId = useId();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const [position, setPosition] = useState<CSSProperties>();
-
-  // The menu lies on top of the page, so it is placed next to the button just before it opens.
-  const placeMenu = () => {
-    const box = buttonRef.current?.getBoundingClientRect();
-    if (!box) return;
-    const isAbove = box.bottom + (actions.length + 1) * ROW_HEIGHT > window.innerHeight;
-    setPosition({
-      left: Math.max(12, box.right + window.scrollX - 200),
-      top: (isAbove ? box.top : box.bottom) + window.scrollY,
-      translate: isAbove ? '0 -100%' : undefined,
-    });
-  };
-
-  const run = (action: QuickAction) => {
-    buttonRef.current?.focus(); // where the focus returns to when a dialog closes
-    action.onClick();
-  };
-
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        className="grid size-9 place-items-center rounded-[10px] text-soft transition duration-200 ease-spring hover:bg-hover hover:text-ink active:scale-95 touch:size-11"
+    // Not modal: the modal version adds a <style> to the page, which our security rules refuse.
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger
+        className={cn(iconButton, 'data-[state=open]:bg-hover')}
         aria-label={label}
-        popoverTarget={menuId}
-        onClick={placeMenu}
       >
         <Icon name="dots" />
-      </button>
-      <div
-        id={menuId}
-        popover="auto"
-        style={position}
-        className="absolute inset-auto m-0 w-50 rounded-2xl border border-rim bg-surface p-1.5 text-ink shadow-[0_14px_34px_-12px_#0008]"
-      >
-        {actions.map(action => (
-          <button
-            key={action.label}
-            type="button"
-            className={joinClasses([
-              'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 font-medium hover:bg-hover',
-              action.isDanger && 'text-danger',
-            ])}
-            popoverTarget={menuId}
-            popoverTargetAction="hide"
-            onClick={() => run(action)}
-          >
-            <Icon name={action.icon} className="size-4.5" />
-            {action.label}
-          </button>
-        ))}
-      </div>
-    </>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={4}
+          collisionPadding={12}
+          onCloseAutoFocus={keepNewFocus}
+          className="menu-motion z-7 min-w-54 origin-(--radix-dropdown-menu-content-transform-origin) rounded-2xl border border-rim bg-surface p-1.5 text-ink shadow-[0_14px_34px_-12px_#0008]"
+        >
+          {actions.map(action => (
+            <DropdownMenu.Item
+              key={action.label}
+              className={cn(
+                'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 font-medium outline-none select-none data-highlighted:bg-hover',
+                action.isDanger && 'text-danger',
+              )}
+              onSelect={action.onClick}
+            >
+              <Icon name={action.icon} className="size-4.5" />
+              {action.label}
+            </DropdownMenu.Item>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }

@@ -10,7 +10,7 @@ interface SectionProps {
 export function Section({ id, title, children }: SectionProps) {
   return (
     <section id={id} className="glass arrive mb-4 rounded-[20px] p-6 phone:px-4.5 phone:py-5">
-      <h2 className="text-[19px] font-semibold">{title}</h2>
+      <h3 className="text-[19px] font-semibold">{title}</h3>
       {children}
     </section>
   );

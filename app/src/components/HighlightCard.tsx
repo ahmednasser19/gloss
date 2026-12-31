@@ -1,14 +1,17 @@
 import { Link } from '@tanstack/react-router';
 import { memo, useState } from 'react';
-import { editHighlight } from '../lib/library';
+import { deleteHighlights, editHighlight } from '../lib/library';
 import { safeUrl, siteName } from '../lib/text';
-import { copyText, showToast } from '../lib/toast';
+import { copyText } from '../lib/toast';
 import type { Highlight, Source } from '../types';
-import { Icon, type IconName } from './Icon';
+import { ConfirmDialog } from './ConfirmDialog';
+import { iconButton } from './classes';
+import { Icon } from './Icon';
 import { Note } from './Note';
 import { NoteForm } from './NoteForm';
 import { Passage } from './Passage';
 import { PassageForm } from './PassageForm';
+import { type QuickAction, QuickActions } from './QuickActions';
 import { ShareDialog } from './ShareDialog';
 import { SourceImage } from './SourceImage';
 import { TagForm } from './TagForm';
@@ -36,17 +39,17 @@ export const HighlightCard = memo(function HighlightCard({
   onToggle,
 }: HighlightCardProps) {
   const [openForm, setOpenForm] = useState<FormName | null>(null);
-  const [isSharing, setIsSharing] = useState(false);
+  const [openDialog, setOpenDialog] = useState<'share' | 'delete' | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
   const { id, text, note, color, tags, location } = highlight;
   const closeForm = () => setOpenForm(null);
+  const closeDialog = () => setOpenDialog(null);
 
   const remove = () => {
     setIsLeaving(true);
     setTimeout(() => {
-      editHighlight(id, { deleted: true });
-      const undo = () => editHighlight(id, { deleted: false });
-      showToast('Highlight deleted', { label: 'Undo', onClick: undo });
+      setIsLeaving(false); // in case it is brought back
+      deleteHighlights([id]);
     }, LEAVE_TIME);
   };
 
@@ -86,13 +89,22 @@ export const HighlightCard = memo(function HighlightCard({
             highlight={highlight}
             source={source}
             onOpenForm={setOpenForm}
-            onShare={() => setIsSharing(true)}
-            onDelete={remove}
+            onShare={() => setOpenDialog('share')}
+            onDelete={() => setOpenDialog('delete')}
           />
         )}
       </footer>
-      {isSharing && (
-        <ShareDialog highlight={highlight} source={source} onClosed={() => setIsSharing(false)} />
+      {openDialog === 'share' && (
+        <ShareDialog highlight={highlight} source={source} onClosed={closeDialog} />
+      )}
+      {openDialog === 'delete' && (
+        <ConfirmDialog
+          title="Delete this highlight?"
+          text="It is deleted on all your devices."
+          confirmLabel="Delete"
+          onConfirm={remove}
+          onClosed={closeDialog}
+        />
       )}
     </article>
   );
@@ -119,7 +131,7 @@ function SelectBox({ label, isSelected, onToggle }: SelectBoxProps) {
   );
 }
 
-// Clicking the note edits it: a shortcut for the note button below.
+// Clicking the note edits it: a shortcut for the same action in the menu.
 function EditableNote({ text, onEdit }: { text: string; onEdit: () => void }) {
   const editUnlessSelecting = () => {
     if (!String(window.getSelection())) onEdit();
@@ -174,52 +186,33 @@ interface ActionsProps {
 }
 
 function Actions({ highlight, source, onOpenForm, onShare, onDelete }: ActionsProps) {
-  const { id, text, note, favorite } = highlight;
+  const { id, text, note, tags, favorite } = highlight;
   const origin = [source.title, source.author].filter(Boolean).join(', ');
+  const actions: QuickAction[] = [
+    { icon: 'note', label: note ? 'Edit note' : 'Add note', onClick: () => onOpenForm('note') },
+    {
+      icon: 'tag',
+      label: tags.length ? 'Edit tags' : 'Add tags',
+      onClick: () => onOpenForm('tags'),
+    },
+    { icon: 'copy', label: 'Copy', onClick: () => copyText(`${text || note}\n\n${origin}`) },
+    { icon: 'share', label: 'Share as a picture', onClick: onShare },
+    { icon: 'trash', label: 'Delete', isDanger: true, onClick: onDelete },
+  ];
+  if (text)
+    actions.unshift({ icon: 'edit', label: 'Edit text', onClick: () => onOpenForm('text') });
   return (
-    <div className="ms-auto flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
-      {text && <IconButton icon="edit" label="Edit text" onClick={() => onOpenForm('text')} />}
-      <IconButton
-        icon="note"
-        label={note ? 'Edit note' : 'Add note'}
-        onClick={() => onOpenForm('note')}
-      />
-      <IconButton icon="tag" label="Edit tags" onClick={() => onOpenForm('tags')} />
-      <IconButton
-        icon="star"
-        label="Favourite"
-        pressed={favorite}
+    <div className="-me-2 ms-auto flex">
+      <button
+        type="button"
+        className={iconButton}
+        aria-label="Favourite"
+        aria-pressed={favorite}
         onClick={() => editHighlight(id, { favorite: !favorite })}
-      />
-      <IconButton
-        icon="copy"
-        label="Copy"
-        onClick={() => copyText(`${text || note}\n\n${origin}`)}
-      />
-      <IconButton icon="share" label="Share as a picture" onClick={onShare} />
-      <IconButton icon="trash" label="Delete" onClick={onDelete} />
+      >
+        <Icon name="star" className="size-4.5" />
+      </button>
+      <QuickActions label="More actions" actions={actions} />
     </div>
-  );
-}
-
-interface IconButtonProps {
-  icon: IconName;
-  label: string;
-  pressed?: boolean;
-  onClick: () => void;
-}
-
-function IconButton({ icon, label, pressed, onClick }: IconButtonProps) {
-  return (
-    <button
-      type="button"
-      className="grid size-9 place-items-center rounded-[10px] text-soft transition duration-200 ease-spring hover:bg-hover hover:text-ink active:scale-95 aria-pressed:text-accent aria-pressed:[&_svg]:fill-current touch:h-11 touch:w-10"
-      aria-label={label}
-      aria-pressed={pressed}
-      title={label}
-      onClick={onClick}
-    >
-      <Icon name={icon} className="size-4.5" />
-    </button>
   );
 }

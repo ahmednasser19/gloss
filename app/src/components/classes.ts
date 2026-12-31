@@ -27,5 +27,5 @@ export const TINTS: Record<Color, string> = {
   orange: 'tint-orange',
 };
 
-export const joinClasses = (classes: (string | false | undefined)[]) =>
-  classes.filter(Boolean).join(' ');
+export const iconButton =
+  'grid size-9 flex-none place-items-center rounded-[10px] text-soft transition duration-200 ease-spring hover:bg-hover hover:text-ink active:scale-95 aria-pressed:text-accent aria-pressed:[&_svg]:fill-current touch:size-11';

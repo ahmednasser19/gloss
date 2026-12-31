@@ -45,10 +45,9 @@ export function ShareDialog({ highlight, source, onClosed }: ShareDialogProps) {
   const save = () => file && downloadFile(file.name, file, file.type);
 
   return (
-    <Dialog label="Share as a picture" onClosed={onClosed}>
+    <Dialog title="Share as a picture" onClosed={onClosed}>
       {close => (
         <div className="grid gap-4">
-          <h2 className="text-[19px] font-semibold">Share as a picture</h2>
           <canvas
             ref={canvasRef}
             role="img"

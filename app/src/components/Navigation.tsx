@@ -42,15 +42,15 @@ export function Navigation() {
       </Link>
       <button
         type="button"
-        className={`${ITEM} glossy mb-3 text-on-accent hover:brightness-106 phone:mb-0 phone:h-10.5 phone:w-12.5 phone:justify-center phone:rounded-2xl`}
+        className={`${ITEM} glossy mb-3 text-on-accent hover:brightness-106 phone:order-3 phone:mb-0 phone:h-10.5 phone:w-12.5 phone:justify-center phone:rounded-2xl`}
         onClick={openAddDialog}
       >
         <Icon name="plus" className="size-5 phone:size-5.75" />
         <span className="phone:sr-only">Add highlight</span>
       </button>
-      <NavLink to="/" icon="shelf" label="Library" />
-      <NavLink to="/review" icon="review" label="Review" count={remaining} />
-      <NavLink to="/all" icon="all" label="All" />
+      <NavLink to="/" icon="shelf" label="Library" place="phone:order-1" />
+      <NavLink to="/review" icon="review" label="Review" count={remaining} place="phone:order-2" />
+      <NavLink to="/all" icon="all" label="Highlights" place="phone:order-4" />
       <div className="mt-4.5 flex flex-col phone:hidden">
         <NavLink to="/favourites" icon="star" label="Favourites" />
         {tags.slice(0, MAX_TAGS).map(tag => (
@@ -65,7 +65,7 @@ export function Navigation() {
       </div>
       <div className="mt-auto pt-3.5 phone:contents">
         {email && <SyncLink />}
-        <NavLink to="/settings" icon="gear" label="Settings" />
+        <NavLink to="/settings" icon="gear" label="Settings" place="phone:order-5" />
       </div>
     </nav>
   );
@@ -75,9 +75,10 @@ interface NavLinkProps extends Pick<LinkProps, 'to' | 'params'> {
   label: string;
   icon?: IconName;
   count?: number;
+  place?: string; // the order in the bar on phones
 }
 
-function NavLink({ to, params, icon, label, count = 0 }: NavLinkProps) {
+function NavLink({ to, params, icon, label, count = 0, place = '' }: NavLinkProps) {
   const pathname = useLocation({ select: location => location.pathname });
   const isLibraryPage = to === '/' && pathname.startsWith('/source/');
 
@@ -91,7 +92,7 @@ function NavLink({ to, params, icon, label, count = 0 }: NavLinkProps) {
 
   return (
     <Link
-      className={`${LINK} ${CURRENT_LINK}`}
+      className={`${LINK} ${CURRENT_LINK} ${place}`}
       data-tab
       to={to}
       params={params}
@@ -146,7 +147,7 @@ function usePill() {
       const current = nav.querySelector<HTMLElement>(
         '[data-tab]:is([data-status="active"], [data-current])',
       );
-      // On phones, screens without a tab of their own belong to “All”.
+      // On phones, screens without a tab of their own belong to “Highlights”.
       const target = current?.offsetWidth
         ? current
         : nav.querySelector<HTMLElement>('[href="/all"]');

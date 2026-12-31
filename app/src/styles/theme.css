@@ -22,7 +22,6 @@
 
   --animate-slide-forward: slide-forward 0.28s var(--ease-smooth);
   --animate-slide-back: slide-back 0.28s var(--ease-smooth);
-  --animate-turn: turn 0.4s var(--ease-smooth);
 
   @keyframes slide-forward {
     from {
@@ -34,12 +33,6 @@
     from {
       opacity: 0;
       transform: translate3d(-26px, 0, 0);
-    }
-  }
-  @keyframes turn {
-    from {
-      opacity: 0;
-      transform: translateX(26px) scale(0.98);
     }
   }
 }

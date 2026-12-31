@@ -25,10 +25,9 @@ export function EditSourceDialog({ source, onClosed }: EditSourceDialogProps) {
   };
 
   return (
-    <Dialog label="Edit details" onClosed={onClosed}>
+    <Dialog title="Edit details" onClosed={onClosed}>
       {close => (
         <form className="grid gap-3" onSubmit={event => save(event, close)}>
-          <h2 className="text-[19px] font-semibold">Edit details</h2>
           <FormField label="Title">
             <input className={field} name="title" dir="auto" defaultValue={source.title} />
           </FormField>

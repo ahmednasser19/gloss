@@ -1,9 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { addHighlights, clearLibrary, editHighlight, libraryStore } from '../lib/library';
 import { refreshReview, resetReview } from '../lib/review';
 import { toastStore } from '../lib/toast';
 import { book, openApp } from './helpers';
+
+// Actions are in the menu behind the three dots.
+async function chooseAction(user: UserEvent, action: string, menu = 'More actions') {
+  await user.click(await screen.findByRole('button', { name: menu }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
+}
+const confirmDelete = async (user: UserEvent) =>
+  user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
 const only = () => {
   const [highlight] = libraryStore.state.highlights;
@@ -28,7 +37,7 @@ test('every tab opens its screen', async () => {
   const { user } = openApp();
   const nav = await screen.findByRole('navigation', { name: 'Main' });
   const titles = {
-    All: 'All highlights',
+    Highlights: 'All highlights',
     Favourites: 'Favourites',
     '#quote': '#quote',
     Settings: 'Settings',
@@ -75,7 +84,9 @@ describe('a highlight', () => {
 
   test('a note being written survives pressing the star and a sync', async () => {
     const { user } = openApp('/all');
-    await user.click(await screen.findByRole('button', { name: 'Edit note' }));
+    await chooseAction(user, 'Edit note');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(document.activeElement?.tagName).toBe('TEXTAREA');
     await user.type(screen.getByLabelText('Note'), ' and new');
     await user.click(screen.getByRole('button', { name: 'Favourite' }));
     await editHighlight(only().id, { color: 'blue' });
@@ -86,7 +97,7 @@ describe('a highlight', () => {
 
   test('its text can be corrected, but not emptied', async () => {
     const { user } = openApp('/all');
-    await user.click(await screen.findByRole('button', { name: 'Edit text' }));
+    await chooseAction(user, 'Edit text');
     const text = screen.getByLabelText('Highlighted text');
     await user.clear(text);
     await user.click(screen.getByRole('button', { name: 'Save text' }));
@@ -98,7 +109,7 @@ describe('a highlight', () => {
 
   test('tags can be edited', async () => {
     const { user } = openApp('/all');
-    await user.click(await screen.findByRole('button', { name: 'Edit tags' }));
+    await chooseAction(user, 'Add tags');
     await user.type(screen.getByLabelText('Tags'), '#one, two, one');
     await user.click(screen.getByRole('button', { name: 'Save tags' }));
     expect(only().tags).toEqual(['one', 'two']);
@@ -106,7 +117,8 @@ describe('a highlight', () => {
 
   test('deleting can be undone', async () => {
     const { user } = openApp('/all');
-    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await chooseAction(user, 'Delete');
+    await confirmDelete(user);
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(only().text).toBe('Fear');
   });
@@ -123,8 +135,7 @@ describe('a highlight', () => {
 
   test('its source can be edited from the library', async () => {
     const { user } = openApp();
-    await user.click(await screen.findByRole('button', { name: 'Actions for Dune' }));
-    await user.click(screen.getByText('Edit details'));
+    await chooseAction(user, 'Edit details', 'Actions for Dune');
     await user.type(screen.getByLabelText('Title'), ' Messiah');
     await user.click(screen.getByRole('button', { name: 'Save details' }));
     expect(await screen.findByRole('button', { name: 'Actions for Dune Messiah' })).toBeTruthy();
@@ -133,8 +144,7 @@ describe('a highlight', () => {
   test('its source is deleted only after confirming, and can be brought back', async () => {
     const { user } = openApp();
     const askToDelete = async () => {
-      await user.click(await screen.findByRole('button', { name: 'Actions for Dune' }));
-      await user.click(screen.getByText('Delete'));
+      await chooseAction(user, 'Delete', 'Actions for Dune');
       return within(await screen.findByRole('dialog', { name: 'Delete “Dune”?' }));
     };
     await user.click((await askToDelete()).getByRole('button', { name: 'Cancel' }));
@@ -200,6 +210,8 @@ describe('selecting several highlights', () => {
     await user.click(screen.getByRole('checkbox', { name: /one/ }));
     await user.click(screen.getByRole('checkbox', { name: /two/ }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await confirmDelete(user);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(texts()).toEqual(['three']);
     expect(screen.queryByRole('checkbox')).toBeNull();
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
@@ -227,6 +239,8 @@ describe('selecting several highlights', () => {
     await user.type(screen.getByLabelText('Search'), 'two');
     expect(await screen.findByText('1 selected')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await confirmDelete(user);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(texts()).toEqual(['one', 'three']);
   });
 });

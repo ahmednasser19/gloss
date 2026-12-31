@@ -43,10 +43,9 @@ export function AddHighlightDialog() {
   };
 
   return (
-    <Dialog label="Add a highlight" onClosed={closeAddDialog}>
+    <Dialog title="Add a highlight" onClosed={closeAddDialog}>
       {close => (
         <form className="grid gap-3" onSubmit={event => save(event, close)}>
-          <h2 className="text-[19px] font-semibold">Add a highlight</h2>
           <FormField label="Passage">
             <textarea
               name="text"
