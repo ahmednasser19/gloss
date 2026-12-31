@@ -72,7 +72,9 @@ const actions = [
   startIf(IF_PICTURE, HAS_VALUE, resultOf(PICTURES, 'Images')),
   step('extracttextfromimage', {
     UUID: PICTURE_TEXT,
-    imageFile: attachment(resultOf(PICTURES, 'Images')), // its name since iOS 27
+    // Macs and iPhones use different names for the same field.
+    imageFile: attachment(resultOf(PICTURES, 'Images')),
+    WFImage: attachment(resultOf(PICTURES, 'Images')),
   }),
   step('setvariable', {
     WFVariableName: 'Picture text',
