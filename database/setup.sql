@@ -176,37 +176,66 @@ create or replace function public.quick_capture(
   p_note text default '', p_image_text text default '')
 returns int language plpgsql security definer set search_path = '' as $$
 declare
-  link text := coalesce(substring(p_url from 'https?://\S+'), '');
+  has_picture boolean := btrim(coalesce(p_image_text, ''), E' \r\n\t') <> '';
   body text := coalesce(p_text, '');
+  link text := coalesce(substring(p_url from 'https?://\S+'), substring(p_text from 'https?://\S+'), '');
   ttl text := btrim(coalesce(p_title, ''));
   author text := '';
-  lines text[]; total int; title_at int;
+  lines text[]; total int; site_at int; title_at int; author_at int := 1;
+  handle text; name text;
 begin
-  lines := array(select btrim(l.line) from regexp_split_to_table(p_image_text, '[\r\n]+') with ordinality as l(line, n)
-                  where btrim(l.line) <> '' order by l.n);
+  -- iPhones may glue other letters to a Medium address, which ends in 12 fixed characters.
+  link := regexp_replace(link, '^(https?://[^?#]*-[0-9a-f]{12})[a-z]+$', '\1');
+
+  lines := array(
+    select btrim(l.line)
+      from regexp_split_to_table(case when has_picture then p_image_text else p_text end, '[\r\n]+')
+           with ordinality as l(line, n)
+     where btrim(l.line) <> '' and l.line !~* '^\s*(Image|https?://\S+)\s*$'
+     order by l.n);
   total := cardinality(lines);
 
-  if total >= 4 and lines[total] ~* '^medium\.com' then
-    title_at := total - 1;
-    -- A long title takes more than one line. Its first line starts with a dash.
-    for i in reverse total - 1 .. greatest(3, total - 3) loop
+  -- The line with only the site's address, and above it the title, which starts with a dash.
+  for i in reverse total .. 4 loop
+    if lines[i] ~* '^medium\.com(/\S*)?$' or (has_picture and lines[i] ~* '^[a-z0-9.-]+\.[a-z]{2,}(/\S*)?$') then
+      site_at := i; exit;
+    end if;
+  end loop;
+  if site_at is not null then
+    for i in reverse site_at - 1 .. greatest(3, site_at - 3) loop
       if lines[i] ~ '^[—–-]' then title_at := i; exit; end if;
     end loop;
-    author := lines[1];
-    body := array_to_string(lines[2:title_at - 1], ' ');
+    if title_at is null and lines[site_at] ~* '^medium\.com' then title_at := site_at - 1; end if;
+  end if;
+
+  if title_at is not null then
+    -- Words inside the author's profile picture come first. The real name looks like the @name in the
+    -- address, or else like the line above it.
+    handle := regexp_replace(lower(coalesce(substring(lines[site_at] from '@(\S+)'), '')), '[^a-z0-9]', '', 'g');
+    for i in 1 .. least(3, title_at - 2) loop
+      name := regexp_replace(lower(lines[i]), '[^a-z0-9]', '', 'g');
+      if length(name) >= 4 and length(handle) >= 4 and (starts_with(handle, name) or starts_with(name, handle)) and length(lines[i]) <= 60 then
+        author_at := i;
+      elsif i = 2 and author_at = 1 and length(name) between 4 and 40
+        and left(name, 4) = left(regexp_replace(lower(lines[1]), '[^a-z0-9]', '', 'g'), 4) then
+        author_at := 2;
+      end if;
+    end loop;
+    author := lines[author_at];
+    body := array_to_string(lines[author_at + 1:title_at - 1], ' ');
     if ttl = '' then
-      ttl := regexp_replace(array_to_string(lines[title_at:total - 1], ' '), '^[—–-]+\s*', '');
+      ttl := regexp_replace(array_to_string(lines[title_at:site_at - 1], ' '), '^[—–-]+\s*', '');
     end if;
-  elsif total > 0 then
+  elsif has_picture then
     body := array_to_string(lines, ' ');
-  elsif body ~ '^\s*(Image\s+)?https?://\S+\s*$' then
+  elsif total = 0 and link <> '' then
     raise exception 'Only a link was shared. Select or copy some text first.' using errcode = '22023';
   end if;
 
   return public.capture(p_code, jsonb_build_array(jsonb_build_object(
     'text', body, 'live', true,
     'source', jsonb_build_object('title', ttl, 'author', author, 'url', link,
-      'kind', case when link = '' then 'note' else 'article' end))
+      'kind', case when link = '' and title_at is null then 'note' else 'article' end))
     -- only when there is a note, so saving a passage again keeps the note it already has
     || case when coalesce(p_note, '') = '' then '{}'::jsonb else jsonb_build_object('note', p_note) end));
 end $$;
