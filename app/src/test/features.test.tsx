@@ -7,7 +7,6 @@ import {
 } from '../../../supabase/functions/gloss/picture';
 import { authorization, createKeys } from '../../../supabase/functions/gloss/vapid';
 import { accountStore } from '../lib/account';
-import { chooseHighlights, readAnswer } from '../lib/ask';
 import { toBackup } from '../lib/exporters';
 import { sourceKey } from '../lib/ids';
 import { readBackup } from '../lib/importers/backup';
@@ -202,36 +201,4 @@ test('reminders carry a valid signature', async () => {
     new TextEncoder().encode(`${head}.${claims}`),
   );
   expect(isValid).toBe(true);
-});
-
-describe('asking', () => {
-  test('numbers the cited highlights from 1 and drops wrong numbers', async () => {
-    await addHighlights(['a', 'b', 'c'].map(text => ({ source: book('Dune'), text })));
-    const sent = library().highlights;
-    const { text, cited } = readAnswer('Yes [3]. Also [1, 3] and [99].', sent);
-    expect(text).toBe('Yes [1]. Also [2, 1] and.');
-    expect(cited).toEqual([sent[2], sent[0]]);
-  });
-
-  test('sends the closest highlights of a large library', async () => {
-    const items = Array.from({ length: 450 }, (_, i) => ({ source: book('Dune'), text: `t ${i}` }));
-    await addHighlights([
-      { source: book('Habits'), text: 'Small habits', created_at: 1 },
-      ...items,
-    ]);
-    const chosen = chooseHighlights(library(), 'What about habits?');
-    expect(chosen).toHaveLength(400);
-    expect(chosen[0]?.text).toBe('Small habits');
-  });
-
-  test('shows the answer with the highlights it used', async () => {
-    signIn();
-    await addHighlights([{ source: book('Dune'), text: 'Fear is the mind-killer' }]);
-    vi.stubGlobal('fetch', async () => Response.json({ answer: 'Fear is bad [1].' }));
-    const { user } = openApp('/ask');
-    await user.type(await screen.findByLabelText('Your question'), 'What about fear?');
-    await user.click(screen.getByRole('button', { name: 'Ask' }));
-    expect(await screen.findByText('Fear is bad [1].')).toBeTruthy();
-    expect(screen.getByText('Fear is the mind-killer')).toBeTruthy();
-  });
 });

@@ -4,7 +4,6 @@ import { Button } from '../components/Button';
 import { chip, primaryButton, quietButton } from '../components/classes';
 import { EmptyState } from '../components/EmptyState';
 import { HighlightList } from '../components/HighlightList';
-import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { SearchBox } from '../components/SearchBox';
 import { SegmentedControl } from '../components/SegmentedControl';
@@ -47,10 +46,6 @@ export function LibraryScreen() {
             onChange={value => setShelf({ kind: value })}
           />
         )}
-        <Link className={quietButton} to="/ask">
-          <Icon name="ask" />
-          Ask
-        </Link>
       </PageHeader>
       {isSearching ? (
         <SearchResults results={results} sourceById={sourceById} />

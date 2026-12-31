@@ -1,9 +1,7 @@
 // The server side of Gloss: things a web page is not allowed to do by itself.
 // Every request is a POST with { action, ... }.
-import { answerQuestion } from './ask.ts';
 import { findPicture } from './picture.ts';
 import { getPublicKey, sendDueReminders, sendReminder } from './reminders.ts';
-import { UserError } from './userError.ts';
 
 const HEADERS = {
   'Access-Control-Allow-Origin': '*', // the sign-in protects this, not the address of the page
@@ -34,8 +32,6 @@ Deno.serve(async request => {
     switch (body.action) {
       case 'picture':
         return reply({ cover: await findPicture(String(body.url)) });
-      case 'ask':
-        return reply({ answer: await answerQuestion(body.question, body.highlights) });
       case 'reminder-key':
         return reply({ key: await getPublicKey() });
       case 'test-reminder':
@@ -44,7 +40,6 @@ Deno.serve(async request => {
         return reply({ message: 'Unknown action.' }, 400);
     }
   } catch (error) {
-    if (error instanceof UserError) return reply({ message: error.message }, error.status);
     console.error(error);
     return reply({ message: 'The server had a problem. Try again later.' }, 500);
   }
