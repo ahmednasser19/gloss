@@ -9,6 +9,7 @@ const PATHS = {
   back: 'M14 6l-6 6 6 6',
   copy: 'M9 9h10v11H9zM5 15V4h10',
   note: 'M4 20l1-4L16 5l3 3L8 19z',
+  edit: 'M5 6h14M12 6v13M9 19h6',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
   tag: 'M4 4h8l8 8-8 8-8-8zM8 8h.01',
 };

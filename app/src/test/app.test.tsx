@@ -84,6 +84,18 @@ describe('a highlight', () => {
     expect(only()).toMatchObject({ note: 'old and new', favorite: true, color: 'blue' });
   });
 
+  test('its text can be corrected, but not emptied', async () => {
+    const { user } = openApp('/all');
+    await user.click(await screen.findByRole('button', { name: 'Edit text' }));
+    const text = screen.getByLabelText('Highlighted text');
+    await user.clear(text);
+    await user.click(screen.getByRole('button', { name: 'Save text' }));
+    expect(only().text).toBe('Fear');
+    await user.type(text, 'Fear is the mind-killer');
+    await user.click(screen.getByRole('button', { name: 'Save text' }));
+    expect(only()).toMatchObject({ text: 'Fear is the mind-killer', note: 'old' });
+  });
+
   test('tags can be edited', async () => {
     const { user } = openApp('/all');
     await user.click(await screen.findByRole('button', { name: 'Edit tags' }));
@@ -117,6 +129,55 @@ describe('a highlight', () => {
     await user.keyboard('2');
     expect(await screen.findByText('That’s today’s set')).toBeTruthy();
     expect(only().review_step).toBe(1);
+  });
+});
+
+describe('selecting several highlights', () => {
+  const texts = () => libraryStore.state.highlights.map(highlight => highlight.text).sort();
+
+  beforeEach(async () => {
+    const source = book('Dune');
+    await addHighlights([
+      { source, text: 'one', tags: ['old'] },
+      { source, text: 'two' },
+      { source, text: 'three' },
+    ]);
+  });
+
+  test('deletes only the ticked ones, and can undo it', async () => {
+    const { user } = openApp('/all');
+    await user.click(await screen.findByRole('button', { name: 'Select' }));
+    await user.click(screen.getByRole('checkbox', { name: /one/ }));
+    await user.click(screen.getByRole('checkbox', { name: /two/ }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(texts()).toEqual(['three']);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(texts()).toEqual(['one', 'three', 'two']);
+  });
+
+  test('tags, recolours and stars them together', async () => {
+    const { user } = openApp('/all');
+    await user.click(await screen.findByRole('button', { name: 'Select' }));
+    await user.click(screen.getByRole('button', { name: 'Select all 3' }));
+    await user.click(screen.getByRole('button', { name: 'pink' }));
+    await user.click(screen.getByRole('button', { name: 'Star' }));
+    await user.click(screen.getByRole('button', { name: 'Tag' }));
+    await user.type(screen.getByLabelText('Tags to add'), 'new');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const { highlights } = libraryStore.state;
+    expect(highlights.every(({ color, favorite }) => color === 'pink' && favorite)).toBe(true);
+    expect(highlights.find(({ text }) => text === 'one')?.tags).toEqual(['old', 'new']);
+  });
+
+  test('never touches a ticked highlight that a search is hiding', async () => {
+    const { user } = openApp('/all');
+    await user.click(await screen.findByRole('button', { name: 'Select' }));
+    await user.click(screen.getByRole('button', { name: 'Select all 3' }));
+    await user.type(screen.getByLabelText('Search'), 'two');
+    expect(await screen.findByText('1 selected')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(texts()).toEqual(['one', 'three']);
   });
 });
 

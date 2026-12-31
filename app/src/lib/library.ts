@@ -125,10 +125,9 @@ const changed = <R extends Source | Highlight>(row: R, patch: Partial<R>): R => 
   dirty: 1 as const,
 });
 
-async function editRow<T extends TableName>(table: T, id: string, patch: Partial<TableRows[T]>) {
-  const row = getRow(table, id);
-  if (!row) return;
-  const saved = saveRows(table, [changed(row, patch)]);
+async function saveEdits<T extends TableName>(table: T, rows: TableRows[T][]) {
+  if (!rows.length) return;
+  const saved = saveRows(table, rows);
   publishEdit();
   try {
     await saved;
@@ -136,9 +135,25 @@ async function editRow<T extends TableName>(table: T, id: string, patch: Partial
     showToast(errorMessage(error));
   }
 }
+
+// Edits many highlights as one change. patchOf: what to change on each of them.
+export function editHighlights(
+  ids: string[],
+  patchOf: (highlight: Highlight) => Partial<Highlight>,
+) {
+  const rows = ids.map(id => getRow('highlights', id)).filter(row => row !== undefined);
+  return saveEdits(
+    'highlights',
+    rows.map(row => changed(row, patchOf(row))),
+  );
+}
 export const editHighlight = (id: string, patch: Partial<Highlight>) =>
-  editRow('highlights', id, patch);
-export const editSource = (id: string, patch: Partial<Source>) => editRow('sources', id, patch);
+  editHighlights([id], () => patch);
+
+export async function editSource(id: string, patch: Partial<Source>) {
+  const source = getRow('sources', id);
+  if (source) await saveEdits('sources', [changed(source, patch)]);
+}
 
 // ---- adding ----
 const newSource = (id: string, source: NewSource & Pick<Source, 'kind'>): Source => ({

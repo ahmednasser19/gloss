@@ -8,24 +8,31 @@ import { Icon, type IconName } from './Icon';
 import { Note } from './Note';
 import { NoteForm } from './NoteForm';
 import { Passage } from './Passage';
+import { PassageForm } from './PassageForm';
 import { SourceImage } from './SourceImage';
 import { TagForm } from './TagForm';
 
 const LEAVE_TIME = 190; // just under the 200 ms fade below
 const QUIET_LINK = 'hover:text-ink hover:underline';
 
-type FormName = 'note' | 'tags';
+type FormName = 'text' | 'note' | 'tags';
 
 interface HighlightCardProps {
   highlight: Highlight;
   source: Source;
   showSource: boolean; // also say where it came from, for lists that mix sources
+  isSelecting: boolean;
+  isSelected: boolean;
+  onToggle: (id: string) => void;
 }
 
 export const HighlightCard = memo(function HighlightCard({
   highlight,
   source,
   showSource,
+  isSelecting,
+  isSelected,
+  onToggle,
 }: HighlightCardProps) {
   const [openForm, setOpenForm] = useState<FormName | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
@@ -43,13 +50,17 @@ export const HighlightCard = memo(function HighlightCard({
 
   return (
     <article
-      className={`group glass arrive lazy-draw-45 mb-4 rounded-[18px] px-5.5 pt-5 pb-3 phone:px-4 phone:pt-4 phone:pb-2 ${
+      className={`group relative glass arrive lazy-draw-45 mb-4 rounded-[18px] px-5.5 pt-5 pb-3 phone:px-4 phone:pt-4 phone:pb-2 ${
         isLeaving
           ? 'pointer-events-none translate-x-7 scale-97 opacity-0 transition duration-200 ease-in'
           : ''
-      }`}
+      } ${isSelected ? 'outline-2 outline-accent' : ''}`}
     >
-      {text && (
+      {isSelecting && (
+        <SelectBox label={text || note} isSelected={isSelected} onToggle={() => onToggle(id)} />
+      )}
+      {openForm === 'text' && <PassageForm highlight={highlight} onClose={closeForm} />}
+      {text && openForm !== 'text' && (
         <Passage color={color} className="text-[19px] leading-[1.72] phone:text-[18px]">
           {text}
         </Passage>
@@ -68,11 +79,39 @@ export const HighlightCard = memo(function HighlightCard({
             #{tag}
           </Link>
         ))}
-        <Actions highlight={highlight} source={source} onOpenForm={setOpenForm} onDelete={remove} />
+        {!isSelecting && (
+          <Actions
+            highlight={highlight}
+            source={source}
+            onOpenForm={setOpenForm}
+            onDelete={remove}
+          />
+        )}
       </footer>
     </article>
   );
 });
+
+interface SelectBoxProps {
+  label: string;
+  isSelected: boolean;
+  onToggle: () => void;
+}
+
+// Covers the whole card, so pressing it anywhere ticks it.
+function SelectBox({ label, isSelected, onToggle }: SelectBoxProps) {
+  return (
+    <label className="absolute inset-0 z-1 cursor-pointer rounded-[18px]">
+      <input
+        type="checkbox"
+        className="absolute end-4 bottom-3.5 size-5.5 accent-accent"
+        aria-label={`Select “${label.slice(0, 80)}”`}
+        checked={isSelected}
+        onChange={onToggle}
+      />
+    </label>
+  );
+}
 
 // Clicking the note edits it: a shortcut for the note button below.
 function EditableNote({ text, onEdit }: { text: string; onEdit: () => void }) {
@@ -132,6 +171,7 @@ function Actions({ highlight, source, onOpenForm, onDelete }: ActionsProps) {
   const origin = [source.title, source.author].filter(Boolean).join(', ');
   return (
     <div className="ms-auto flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+      {text && <IconButton icon="edit" label="Edit text" onClick={() => onOpenForm('text')} />}
       <IconButton
         icon="note"
         label={note ? 'Edit note' : 'Add note'}

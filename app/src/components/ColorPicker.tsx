@@ -2,7 +2,7 @@ import { COLORS, type Color } from '../lib/text';
 import { TINTS } from './classes';
 
 interface ColorPickerProps {
-  value: Color;
+  value: Color | null; // null: the ticked highlights have different colours
   onChange: (color: Color) => void;
 }
 
