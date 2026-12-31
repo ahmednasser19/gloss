@@ -59,7 +59,7 @@ In the `extension` folder, `npm install` (once) and `npm run build` create `exte
 ## Security
 
 - Every row in the database belongs to one account, and only that account can read it.
-- The server function answers only when you are signed in. Its reminder timer needs no sign-in, but can only send reminders that are due.
+- The server function answers only when you are signed in, with two exceptions: the shortcut can save with a connection code, and the timer can send reminders that are due.
 - Reminders contain no text from your library.
 - Scripts in web pages cannot read the extension's connection code or your other highlights.
 - `app/vercel.json` tells browsers to run only the app's own scripts and to talk only to your Supabase project. If you change the address in `app/src/config.ts`, change it there too. A test checks that they match.
@@ -102,7 +102,21 @@ Then:
 
 ## 5. Save from iPhone and iPad
 
-In Gloss, open **Settings > Set up the shortcut** and follow the steps. After that you can select text in an app, tap Share, and choose **Save to Gloss**. Medium shares a highlight as a picture, so the shortcut reads the passage, author and title from it. Other apps usually share only the text: type the article’s name when asked, or leave it empty to save to “Quick notes”.
+In Gloss, open **Settings > Set up the shortcut**: copy your code, add the shortcut, and paste the code when it asks. After that you can select text in an app, tap Share, and choose **Save to Gloss**. Medium shares a highlight as a picture, so the shortcut reads the passage, author and title from it. Other apps usually share only the text: type the article’s name when asked, or leave it empty to save to “Quick notes”.
+
+### The iPhone shortcut
+
+This is needed once, and again only when the shortcut changes. `app/scripts/makeShortcut.ts` describes the shortcut, and `npm run shortcut` writes it to `app/public`. It holds no code: each device asks for its own.
+
+1. Put the server function (step 6) and the app online.
+2. On a Mac that is signed in to iCloud, run this in Terminal, with your own web address:
+
+   ```sh
+   cd ~/Downloads && curl -fO https://gloss-eight-taupe.vercel.app/save-to-gloss.shortcut && plutil -convert binary1 save-to-gloss.shortcut && shortcuts sign --mode anyone --input save-to-gloss.shortcut --output "Save to Gloss.shortcut" && open "Save to Gloss.shortcut"
+   ```
+
+3. Add it **without** typing a code. Then share it from the Shortcuts app with **Copy iCloud Link**.
+4. Put that link in `app/src/config.ts` and put the app online again.
 
 ## 6. Pictures and reminders (optional)
 

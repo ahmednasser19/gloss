@@ -4,4 +4,5 @@
 export const CONFIG = {
   url: 'https://oqjmedvuqwpwmjwvihpr.supabase.co',
   key: 'sb_publishable_dRk7HbuqgzxVfnffldHaqw_1WBoaAkQ', // the "publishable" key (or the older "anon" key). Never the secret key.
+  shortcut: '', // the iCloud link of the iPhone shortcut: see README.md. Empty: Settings explains how to build it by hand.
 };

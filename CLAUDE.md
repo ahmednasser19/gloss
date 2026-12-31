@@ -29,7 +29,8 @@ Before a commit, all three must pass in the folder you changed.
 - **A new column** goes in `setup.sql`, `types.ts` and `NEW_COLUMNS` in `lib/library.ts`, because older saved rows lack it.
 - **`setup.sql` can be run again safely.** Keep it that way.
 - **`capture` and `quick_capture`** are open to anyone with a connection code. The extension uses the first, the iPhone shortcut the second. Installed shortcuts keep calling `quick_capture`, so never rename or remove its parameters.
-- **The server function** `supabase/functions/gloss` finds article pictures and sends reminders. `database/reminders.sql` calls it every 5 minutes.
+- **The server function** `supabase/functions/gloss` finds article pictures, sends reminders, and saves what the iPhone shortcut sends (`save`, answered with a sentence for its notification). `database/reminders.sql` calls it every 5 minutes.
+- **The iPhone shortcut** is made by `app/scripts/makeShortcut.ts` (`npm run shortcut`), signed on a Mac, and shared as an iCloud link in `app/src/config.ts`. Installed copies cannot be updated, so keep accepting the fields they send.
 - **`src/serviceWorker.js`** becomes `sw.js` during the build and makes the app open offline.
 
 ## Traps

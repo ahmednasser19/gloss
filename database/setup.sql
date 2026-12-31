@@ -48,6 +48,8 @@ create table if not exists public.capture_codes (
   label      text not null default '',
   created_at timestamptz not null default now()
 );
+-- Shows in Settings whether a connection works.
+alter table public.capture_codes add column if not exists last_used_at timestamptz;
 
 -- Devices that want a daily reminder. endpoint is the address their browser gave for it.
 create table if not exists public.reminders (
@@ -146,8 +148,9 @@ declare
   ms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
   k text; ttl text; link text; pic text; body text; nt text; col text; live boolean; at bigint; tg text[];
 begin
-  select user_id into uid from public.capture_codes
-   where code_hash = encode(sha256(convert_to(coalesce(p_code, ''), 'UTF8')), 'hex');
+  update public.capture_codes set last_used_at = now()
+   where code_hash = encode(sha256(convert_to(coalesce(p_code, ''), 'UTF8')), 'hex')
+  returning user_id into uid;
   if uid is null then raise exception 'This connection code is no longer valid' using errcode = '28000'; end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 500 then
     raise exception 'Send up to 500 highlights at a time' using errcode = '22023';

@@ -220,8 +220,12 @@ export interface ConnectionCode {
   code_hash: string;
   label: string;
   created_at: string;
+  last_used_at: string | null;
 }
+// Newest first.
 export const listCodes = () =>
-  request<ConnectionCode[]>('capture_codes?select=code_hash,label,created_at&order=created_at');
+  request<ConnectionCode[]>(
+    'capture_codes?select=code_hash,label,created_at,last_used_at&order=created_at.desc',
+  );
 export const deleteCode = (hash: string) =>
   request(`capture_codes?code_hash=eq.${hash}`, { method: 'DELETE' });
