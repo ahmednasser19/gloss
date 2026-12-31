@@ -6,7 +6,8 @@ import {
   titleInAddress,
   titleInPage,
 } from '../../../supabase/functions/gloss/article';
-import { readKindleQuote, saveFromPhone } from '../../../supabase/functions/gloss/save';
+import { findByPassage } from '../../../supabase/functions/gloss/feeds';
+import { markTitle, readKindleQuote, saveFromPhone } from '../../../supabase/functions/gloss/save';
 import { shortcutFile } from '../../scripts/makeShortcut';
 import { CONFIG } from '../config';
 import { accountStore } from '../lib/account';
@@ -44,11 +45,12 @@ describe('the shortcut file', () => {
 
 describe('saving from the phone', () => {
   const link = 'https://www.newyorker.com/magazine/a-story';
-  const article = { title: 'A Story', link };
+  const article = { title: 'A Story', link, isExact: true };
   function server(reply: { data: unknown; isOk: boolean } = { data: 1, isOk: true }) {
     return {
       run: vi.fn(async (_name: string, _fields: Record<string, unknown>) => reply),
       findArticle: vi.fn(async (_address: string) => article),
+      findByPassage: vi.fn(async (_passage: string): Promise<typeof article | null> => null),
     };
   }
   const saved = ({ run }: ReturnType<typeof server>) => run.mock.lastCall?.[1];
@@ -58,7 +60,6 @@ describe('saving from the phone', () => {
     const body = { code: ' abc\n', text: 'Image', link: `${link}`, pictureText: 'Words' };
     expect(await saveFromPhone(body, target)).toBe('Saved ✓');
     expect(saved(target)).toMatchObject({ p_code: 'abc', p_url: link, p_image_text: 'Words' });
-    expect(target.findArticle).not.toHaveBeenCalled();
   });
 
   test('looks up the title of a link, shared or pasted as the answer', async () => {
@@ -71,6 +72,34 @@ describe('saving from the phone', () => {
         p_title: 'A Story',
       });
     }
+  });
+
+  test('finds the article when an app shares only text', async () => {
+    const target = server();
+    // The iPhone made a picture of the text, and misread it.
+    const body = { code: 'abc', text: 'OpenAI grew.', pictureText: 'OpenAl grew.' };
+    expect(await saveFromPhone(body, target)).toMatch(/Quick notes/);
+    target.findByPassage.mockResolvedValue(article);
+    expect(await saveFromPhone(body, target)).toBe('Saved ✓');
+    expect(saved(target)).toMatchObject({
+      p_text: 'OpenAI grew.',
+      p_url: link,
+      p_title: 'A Story',
+      p_image_text: '',
+    });
+  });
+
+  test('puts back the title of a Medium picture when its dash was misread', () => {
+    const passage = ['Muhammad', 'Most Dockerfiles start', 'as a copy. The app works.'];
+    const end = ['How to write a Secure Dockerfile for a Python App inat', 'Passes Review'];
+    const picture = [...passage, ...end, 'medium.com/@msbj'].join('\n');
+    const title = 'How to Write a Secure Dockerfile for a Python App That Passes Review';
+    const known = markTitle(picture, { title, link, isExact: true });
+    expect(known).toBe([...passage, `— ${title}`, 'medium.com/@msbj'].join('\n'));
+    const guess = 'Secure dockerfile python app best practices';
+    const guessed = markTitle(picture, { title: guess, link, isExact: false });
+    expect(guessed).toBe([...passage, `— ${end.join(' ')}`, 'medium.com/@msbj'].join('\n'));
+    expect(markTitle('Only words', { title, link, isExact: true })).toBe('Only words');
   });
 
   test('keeps a name that was typed', async () => {
@@ -135,7 +164,11 @@ describe('finding an article', () => {
       [`${post}?r=1`]: () =>
         new Response(`<title>A Post</title><link rel="canonical" href="${post}" />`),
     });
-    expect(await findArticle(shared, fetchPage)).toEqual({ title: 'A Post', link: post });
+    expect(await findArticle(shared, fetchPage)).toEqual({
+      title: 'A Post',
+      link: post,
+      isExact: true,
+    });
   });
 
   test('Reddit: reads the title that it offers for embedding', async () => {
@@ -148,6 +181,7 @@ describe('finding an article', () => {
     expect(await findArticle(shared, pages({ ...moves, [about]: answer }))).toEqual({
       title: 'My favourite book?',
       link: post,
+      isExact: true,
     });
     expect((await findArticle(shared, pages(moves))).title).toBe('My favourite book');
   });
@@ -159,6 +193,21 @@ describe('finding an article', () => {
     expect((await findArticle(address, fetchPage)).title).toBe('On Reading Well!');
     expect((await findArticle(address, pages({}))).title).toBe('On reading well');
     expect(titleInAddress('https://a.test/about')).toBe('');
+  });
+
+  test('New Yorker: finds the article that has the passage in it', async () => {
+    const item = (name: string) =>
+      `<item><title>${name}</title><link>https://ny.test/${name}</link><description>Burry</description></item>`;
+    const passage = 'When Burry launched his Substack, Nvidia had just become the “first” company';
+    const fetchPage = pages({
+      'https://www.newyorker.com/feed/magazine/rss': () => new Response(item('One') + item('Two')),
+      'https://ny.test/One': () => new Response('Burry is only mentioned here.'),
+      'https://ny.test/Two': () =>
+        new Response(`<p>${passage.replace('Substack', '<a href="x">Substack</a>')}</p>`),
+    });
+    const found = { title: 'Two', link: 'https://ny.test/Two', isExact: true };
+    expect(await findByPassage(passage, fetchPage)).toEqual(found);
+    expect(await findByPassage(`Burry ${'other words '.repeat(9)}`, fetchPage)).toBeNull();
   });
 
   test('reads the title of a page', () => {

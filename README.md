@@ -109,7 +109,7 @@ In Gloss, open **Settings > Set up the shortcut**: tap **Copy code and add short
 - **Safari:** select text, tap Share, and choose **Save to Gloss**.
 - **Kindle app:** share a quote as text, not as a picture. To bring in everything, also from a Kindle device, use the extension (step 4).
 
-You can also share only a selected passage. It then asks for the article’s link or name, and saves to “Quick notes” if you leave that empty.
+You can also share only a selected passage. Gloss finds recent New Yorker articles by the passage itself. For other apps it goes to “Quick notes”, unless the shortcut asks for the article and you paste its link.
 
 ### The iPhone shortcut
 

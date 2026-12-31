@@ -1,6 +1,7 @@
 // The server side of Gloss: things a web page is not allowed to do by itself.
 // Every request is a POST with { action, ... }.
 import { findArticle } from './article.ts';
+import { findByPassage } from './feeds.ts';
 import { findPicture } from './picture.ts';
 import { type Server, saveFromPhone } from './save.ts';
 import { getPublicKey, sendDueReminders, sendReminder } from './reminders.ts';
@@ -44,7 +45,9 @@ Deno.serve(async request => {
     if (body.action === 'send-reminders') return reply({ sent: await sendDueReminders() });
 
     // Called by the iPhone shortcut, which shows the answer as it is.
-    if (body.action === 'save') return new Response(await saveFromPhone(body, { run, findArticle }));
+    if (body.action === 'save') {
+      return new Response(await saveFromPhone(body, { run, findArticle, findByPassage }));
+    }
 
     if (!(await isSignedIn(request))) return reply({ message: 'Sign in first.' }, 401);
     switch (body.action) {

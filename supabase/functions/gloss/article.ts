@@ -12,6 +12,7 @@ import {
 export interface Article {
   title: string;
   link: string;
+  isExact: boolean; // or else the title is a guess from the address
 }
 
 export async function findArticle(address: string, fetchPage: Fetch = fetch): Promise<Article> {
@@ -20,15 +21,18 @@ export async function findArticle(address: string, fetchPage: Fetch = fetch): Pr
   if (id) {
     // Medium does not let programs open its articles, but offers a feed with the latest ones.
     const feed = await readPage(feedAddress(address), fetchPage);
-    return { title: titleInFeed(feed?.text ?? '', id) || titleInAddress(address), link: address };
+    return describe(titleInFeed(feed?.text ?? '', id), address);
   }
   const page = await readPage(address, fetchPage);
-  if (!page) return { title: titleInAddress(address), link: address };
-  return {
-    title: titleInPage(page.text) || titleInAddress(page.url),
-    link: ownAddress(page.text, page.url) || address,
-  };
+  if (!page) return describe('', address);
+  return describe(titleInPage(page.text), ownAddress(page.text, page.url) || address);
 }
+
+const describe = (title: string, link: string): Article => ({
+  title: title || titleInAddress(link),
+  link,
+  isExact: title !== '',
+});
 
 const isOn = (address: string, site: string) =>
   URL.canParse(address) && `.${new URL(address).hostname}`.endsWith(`.${site}`);
@@ -43,7 +47,7 @@ async function findRedditPost(address: string, fetchPage: Fetch): Promise<Articl
     `https://www.reddit.com/oembed?url=${encodeURIComponent(link)}`,
     fetchPage,
   );
-  return { title: titleInDescription(about?.text ?? '') || titleInAddress(link), link };
+  return describe(titleInDescription(about?.text ?? ''), link);
 }
 
 function titleInDescription(json: string) {
