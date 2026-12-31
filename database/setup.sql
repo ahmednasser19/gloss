@@ -75,7 +75,7 @@ revoke all on public.sources, public.highlights, public.capture_codes from anon;
 grant select, insert, update, delete on public.sources, public.highlights, public.capture_codes to authenticated;
 
 -- Stable ids, so importing the same thing twice never makes duplicates.
--- app/data.js computes the same values.
+-- app/src/lib/ids.ts computes the same values. Keep both the same.
 create or replace function public.gloss_id(k text) returns uuid
 language sql immutable set search_path = '' as $$
   select substr(encode(sha256(convert_to(k, 'UTF8')), 'hex'), 1, 32)::uuid
@@ -111,7 +111,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid; it jsonb; s jsonb; sid uuid; hid uuid; n int := 0;
   ms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
-  k text; ttl text; body text; nt text; col text; live boolean; at bigint; tg text[];
+  k text; ttl text; link text; pic text; body text; nt text; col text; live boolean; at bigint; tg text[];
 begin
   select user_id into uid from public.capture_codes
    where code_hash = encode(sha256(convert_to(coalesce(p_code, ''), 'UTF8')), 'hex');
@@ -123,16 +123,20 @@ begin
   for it in select value from jsonb_array_elements(p_items) loop
     s    := coalesce(it->'source', '{}');
     k    := case when s->>'kind' in ('book','article','note') then s->>'kind' else 'article' end;
-    ttl  := left(coalesce(nullif(public.gloss_squash(s->>'title'), ''), nullif(s->>'url', ''), 'Quick notes'), 500);
+    -- Only web addresses, so a link can never run code.
+    link := case when s->>'url'   ~* '^https?://' then s->>'url'   else '' end;
+    pic  := case when s->>'cover' ~* '^https?://' then s->>'cover' else '' end;
+    ttl  := left(coalesce(nullif(public.gloss_squash(s->>'title'), ''), nullif(link, ''), 'Quick notes'), 500);
     body := left(btrim(coalesce(it->>'text', '')), 20000);
     nt   := left(btrim(coalesce(it->>'note', '')), 20000);
     col  := case when it->>'color' in ('yellow','pink','blue','green','orange') then it->>'color' else 'yellow' end;
     live := coalesce((it->>'live')::boolean, false);
-    at   := coalesce((it->>'created_at')::bigint, ms);
+    at   := least(greatest(coalesce((it->>'created_at')::bigint, ms), 0), ms);
     tg   := case when jsonb_typeof(it->'tags') = 'array'
-                 then array(select jsonb_array_elements_text(it->'tags')) else '{}' end;
+                 then array(select left(btrim(t.tag), 100) from jsonb_array_elements_text(it->'tags') as t(tag)
+                             where btrim(t.tag) <> '' limit 50) else '{}' end;
     continue when body = '' and nt = '';
-    sid := public.gloss_id(public.gloss_source_key(k, ttl, s->>'url'));
+    sid := public.gloss_id(public.gloss_source_key(k, ttl, link));
     hid := public.gloss_id(sid::text || '|' || case when body <> '' then public.gloss_squash(body) else 'note:' || public.gloss_squash(nt) end);
 
     if coalesce((it->>'deleted')::boolean, false) then
@@ -140,8 +144,8 @@ begin
        where h.user_id = uid and h.id = hid;
     else
       insert into public.sources as x (user_id, id, title, author, kind, url, cover, created_at, updated_at)
-      values (uid, sid, ttl, left(coalesce(s->>'author', ''), 300), k, left(coalesce(s->>'url', ''), 2000),
-              left(coalesce(s->>'cover', ''), 2000), ms, ms)
+      values (uid, sid, ttl, left(coalesce(s->>'author', ''), 300), k, left(link, 2000),
+              left(pic, 2000), ms, ms)
       on conflict (user_id, id) do update
         set deleted = false, updated_at = greatest(ms, x.updated_at + 1),
             author = coalesce(nullif(x.author, ''), excluded.author),
@@ -174,6 +178,10 @@ returns int language sql security definer set search_path = '' as $$
     -- only when there is a note, so saving a passage again keeps the note it already has
     || case when coalesce(p_note, '') = '' then '{}'::jsonb else jsonb_build_object('note', p_note) end))
 $$;
+
+-- Helpers for the functions above. Nobody needs to call them from outside.
+revoke execute on function public.gloss_id(text), public.gloss_squash(text), public.gloss_source_key(text, text, text)
+  from public, anon, authenticated;
 
 revoke execute on function public.capture(text, jsonb) from public;
 revoke execute on function public.quick_capture(text, text, text, text, text) from public;
