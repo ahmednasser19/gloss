@@ -1,11 +1,11 @@
-// Finds the main picture and the title of an article.
+// Finds the main picture of an article.
 
 const MAX_BYTES = 1_500_000;
 const MAX_REDIRECTS = 5;
 const TIMEOUT = 8000;
 const USER_AGENT = 'Gloss/1.0 (personal highlights app)';
 
-type Fetch = (url: string, options: RequestInit) => Promise<Response>;
+export type Fetch = (url: string, options: RequestInit) => Promise<Response>;
 
 // Returns '' when the site has no picture or does not allow reading the page.
 export async function findPicture(address: string, fetchPage: Fetch = fetch) {
@@ -21,12 +21,6 @@ export async function findPicture(address: string, fetchPage: Fetch = fetch) {
   return page ? pictureInPage(page.text, page.url) : '';
 }
 
-// Returns '' when the page cannot be read.
-export async function findTitle(address: string, fetchPage: Fetch = fetch) {
-  const page = await readPage(address, fetchPage);
-  return page ? titleInPage(page.text) : '';
-}
-
 // Only ordinary public web addresses, never something inside the server's own network.
 export function isPublicAddress(address: string) {
   if (!URL.canParse(address)) return false;
@@ -36,7 +30,22 @@ export function isPublicAddress(address: string) {
   return /^https?:$/.test(protocol) && isName && !isLocal && !port && !username;
 }
 
-async function readPage(address: string, fetchPage: Fetch) {
+export async function readPage(address: string, fetchPage: Fetch) {
+  const page = await followLinks(address, fetchPage);
+  if (!page) return null;
+  if (!page.response.ok) {
+    await page.response.body?.cancel();
+    return null;
+  }
+  try {
+    return { url: page.url, text: await readStart(page.response) };
+  } catch {
+    return null; // the connection broke halfway
+  }
+}
+
+// Opens the page where the address leads to in the end.
+export async function followLinks(address: string, fetchPage: Fetch) {
   let url = address;
   try {
     for (let step = 0; step <= MAX_REDIRECTS; step++) {
@@ -47,17 +56,12 @@ async function readPage(address: string, fetchPage: Fetch) {
         signal: AbortSignal.timeout(TIMEOUT),
       });
       const next = response.headers.get('location');
-      if (response.status >= 300 && response.status < 400 && next) {
-        await response.body?.cancel();
-        url = new URL(next, url).href;
-        continue;
-      }
-      if (response.ok) return { url, text: await readStart(response) };
+      if (response.status < 300 || response.status >= 400 || !next) return { url, response };
       await response.body?.cancel();
-      return null;
+      url = new URL(next, url).href;
     }
   } catch {
-    // Offline, too slow, or not a web page: then there is no picture.
+    // Offline, too slow, or not a web page.
   }
   return null;
 }
@@ -76,10 +80,10 @@ async function readStart(response: Response) {
 }
 
 // Medium articles end in a 12-character id, also on a publication's own address.
-const mediumId = (address: string) =>
+export const mediumId = (address: string) =>
   URL.canParse(address) ? new URL(address).pathname.match(/-([0-9a-f]{12})$/)?.[1] : undefined;
 
-function feedAddress(address: string) {
+export function feedAddress(address: string) {
   const { origin, hostname, pathname } = new URL(address);
   const isMedium = hostname === 'medium.com' || hostname === 'www.medium.com';
   return isMedium ? `https://medium.com/feed/${pathname.split('/')[1]}` : `${origin}/feed`;
@@ -104,19 +108,12 @@ export function pictureInPage(page: string, address: string) {
   return '';
 }
 
-export function titleInPage(page: string) {
-  for (const [tag] of page.matchAll(/<meta\s[^>]*>/gi)) {
-    if (/^og:title$/i.test(attribute(tag, 'property'))) return attribute(tag, 'content');
-  }
-  return decode(page.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '').trim();
-}
-
-function attribute(tag: string, name: string) {
+export function attribute(tag: string, name: string) {
   const match = tag.match(new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i'));
   return decode(match?.[2] ?? match?.[3] ?? '').trim();
 }
 
-const decode = (text: string) =>
+export const decode = (text: string) =>
   text
     .replace(/&#(\d{1,6});/g, (_, code) => String.fromCodePoint(Number(code)))
     .replace(/&#x([0-9a-f]{1,5});/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))

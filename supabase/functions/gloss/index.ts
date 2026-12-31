@@ -1,7 +1,8 @@
 // The server side of Gloss: things a web page is not allowed to do by itself.
 // Every request is a POST with { action, ... }.
-import { findPicture, findTitle } from './picture.ts';
-import { saveFromPhone } from './save.ts';
+import { findArticle } from './article.ts';
+import { findPicture } from './picture.ts';
+import { type Server, saveFromPhone } from './save.ts';
 import { getPublicKey, sendDueReminders, sendReminder } from './reminders.ts';
 
 const HEADERS = {
@@ -25,8 +26,8 @@ const isSignedIn = async (request: Request) => {
 };
 
 // The database checks the connection code itself, so this needs no more rights than anybody has.
-const capture = async (fields: Record<string, string>) => {
-  const response = await fetch(`${PROJECT}/rest/v1/rpc/quick_capture`, {
+const run: Server['run'] = async (name, fields) => {
+  const response = await fetch(`${PROJECT}/rest/v1/rpc/${name}`, {
     method: 'POST',
     headers: { apikey: PUBLIC_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify(fields),
@@ -43,7 +44,7 @@ Deno.serve(async request => {
     if (body.action === 'send-reminders') return reply({ sent: await sendDueReminders() });
 
     // Called by the iPhone shortcut, which shows the answer as it is.
-    if (body.action === 'save') return new Response(await saveFromPhone(body, capture, findTitle));
+    if (body.action === 'save') return new Response(await saveFromPhone(body, { run, findArticle }));
 
     if (!(await isSignedIn(request))) return reply({ message: 'Sign in first.' }, 401);
     switch (body.action) {

@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { titleInPage } from '../../../supabase/functions/gloss/picture';
-import { saveFromPhone } from '../../../supabase/functions/gloss/save';
+import {
+  findArticle,
+  titleInAddress,
+  titleInPage,
+} from '../../../supabase/functions/gloss/article';
+import { readKindleQuote, saveFromPhone } from '../../../supabase/functions/gloss/save';
 import { shortcutFile } from '../../scripts/makeShortcut';
 import { CONFIG } from '../config';
 import { accountStore } from '../lib/account';
@@ -33,58 +37,134 @@ describe('the shortcut file', () => {
     expect(new Set(made).size).toBe(made.length);
     for (const used of valuesOf('OutputUUID')) expect(made).toContain(used);
     const modes = valuesOf('WFControlFlowMode');
-    expect(modes.filter(mode => mode === '0')).toHaveLength(2);
-    expect(modes.filter(mode => mode === '2')).toHaveLength(2);
+    expect(modes.filter(mode => mode === '0')).toHaveLength(3);
+    expect(modes.filter(mode => mode === '2')).toHaveLength(3);
   });
 });
 
 describe('saving from the phone', () => {
-  const noTitle = async () => '';
-  const answer = (data: unknown, isOk = true) =>
-    saveFromPhone({ code: ' abc\n', text: 'Hi', link: 7 }, async () => ({ data, isOk }), noTitle);
+  const link = 'https://www.newyorker.com/magazine/a-story';
+  const article = { title: 'A Story', link };
+  function server(reply: { data: unknown; isOk: boolean } = { data: 1, isOk: true }) {
+    return {
+      run: vi.fn(async (_name: string, _fields: Record<string, unknown>) => reply),
+      findArticle: vi.fn(async (_address: string) => article),
+    };
+  }
+  const saved = ({ run }: ReturnType<typeof server>) => run.mock.lastCall?.[1];
 
-  test('passes everything on, without spaces around the code', async () => {
-    const capture = vi.fn(async () => ({ data: 1, isOk: true }));
-    const body = { code: ' abc\n', text: 'Hi', link: 7, title: 'Dune', pictureText: 'Words' };
-    expect(await saveFromPhone(body, capture, noTitle)).toBe('Saved ✓');
-    expect(capture).toHaveBeenCalledWith({
-      p_code: 'abc',
-      p_text: 'Hi',
-      p_url: '',
-      p_title: 'Dune',
-      p_image_text: 'Words',
-    });
+  test('passes a picture on as it is, without spaces around the code', async () => {
+    const target = server();
+    const body = { code: ' abc\n', text: 'Image', link: `${link}`, pictureText: 'Words' };
+    expect(await saveFromPhone(body, target)).toBe('Saved ✓');
+    expect(saved(target)).toMatchObject({ p_code: 'abc', p_url: link, p_image_text: 'Words' });
+    expect(target.findArticle).not.toHaveBeenCalled();
   });
 
-  test('looks up the title when a link was pasted as the answer', async () => {
-    const capture = vi.fn(async (_fields: Record<string, string>) => ({ data: 1, isOk: true }));
-    const link = 'https://www.newyorker.com/magazine/a-story';
-    const body = { code: 'abc', text: 'Hi', title: ` ${link} ` };
-    await saveFromPhone(body, capture, async address => (address === link ? 'A Story' : ''));
-    expect(capture.mock.lastCall?.[0]).toMatchObject({ p_url: link, p_title: 'A Story' });
+  test('looks up the title of a link, shared or pasted as the answer', async () => {
+    for (const extra of [{ link }, { title: ` ${link} ` }, { text: `A passage. ${link}` }]) {
+      const target = server();
+      await saveFromPhone({ code: 'abc', text: 'A passage.', ...extra }, target);
+      expect(saved(target)).toMatchObject({
+        p_text: 'A passage.',
+        p_url: link,
+        p_title: 'A Story',
+      });
+    }
+  });
+
+  test('keeps a name that was typed', async () => {
+    const target = server();
+    await saveFromPhone({ code: 'abc', text: 'Fear', title: 'Dune' }, target);
+    expect(saved(target)).toMatchObject({ p_title: 'Dune', p_url: '' });
+  });
+
+  test('asks for the passage when a whole article was shared', async () => {
+    for (const text of [link, `A Story ${link}`, `A Story | The New Yorker\n${link}`]) {
+      const target = server();
+      expect(await saveFromPhone({ code: 'abc', text, link }, target)).toMatch(/only a link/);
+      expect(target.run).toHaveBeenCalledTimes(1); // only checked the code
+    }
+    expect(shortcutFile).toContain('<string>only a link</string>');
   });
 
   test('never opens a page for somebody without a valid code', async () => {
-    const findTitle = vi.fn(noTitle);
-    const refuse = async () => ({ data: { code: '28000' }, isOk: false });
-    const body = { code: 'bad', text: 'Hi', link: 'https://a.test/b' };
-    expect(await saveFromPhone(body, refuse, findTitle)).toMatch(/no longer works/);
-    expect(findTitle).not.toHaveBeenCalled();
+    const target = server({ data: { code: '28000' }, isOk: false });
+    const body = { code: 'bad', text: 'Hi', link };
+    expect(await saveFromPhone(body, target)).toMatch(/no longer works/);
+    expect(target.findArticle).not.toHaveBeenCalled();
+  });
+
+  test('saves a quote from the Kindle app under its book', async () => {
+    const quote = '“Fear is the mind-killer.” (from "Dune" by Frank Herbert)';
+    const text = `${quote}\n\nStart reading it for free: https://a.co/abc`;
+    const target = server();
+    await saveFromPhone({ code: 'abc', text, link: 'https://a.co/abc' }, target);
+    expect(saved(target)?.p_items).toEqual([
+      {
+        text: 'Fear is the mind-killer.',
+        live: true,
+        source: { kind: 'book', title: 'Dune', author: 'Frank Herbert' },
+      },
+    ]);
+    expect(readKindleQuote(quote)).toBeNull();
+  });
+
+  test('says in plain words what went wrong', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const answer = (data: unknown, isOk = false) =>
+      saveFromPhone({ code: 'abc', text: 'Hi' }, server({ data, isOk }));
+    expect(await answer(0, true)).toMatch(/select some text/);
+    expect(await answer({ code: '22023' })).toMatch(/only a link/);
+    expect(await answer({ code: 'XX000' })).toMatch(/server had a problem/);
+    expect(await saveFromPhone({}, server())).toMatch(/code is missing/);
+  });
+});
+
+describe('finding an article', () => {
+  const pages = (answers: Record<string, () => Response>) => async (url: string) =>
+    answers[url]?.() ?? new Response('', { status: 404 });
+  const moveTo = (location: string) => () =>
+    new Response('', { status: 302, headers: { location } });
+
+  test('Substack: follows the shared link and drops what sharing added', async () => {
+    const post = 'https://name.substack.com/p/a-post';
+    const shared = 'https://open.substack.com/pub/name/p/a-post?r=1';
+    const fetchPage = pages({
+      [shared]: moveTo(`${post}?r=1`),
+      [`${post}?r=1`]: () =>
+        new Response(`<title>A Post</title><link rel="canonical" href="${post}" />`),
+    });
+    expect(await findArticle(shared, fetchPage)).toEqual({ title: 'A Post', link: post });
+  });
+
+  test('Reddit: reads the title that it offers for embedding', async () => {
+    const post = 'https://www.reddit.com/r/books/comments/1/my_favourite_book/';
+    const shared = 'https://www.reddit.com/r/books/s/AbC';
+    const about = `https://www.reddit.com/oembed?url=${encodeURIComponent(post)}`;
+    const refuse = () => new Response('', { status: 403 });
+    const moves = { [shared]: moveTo(`${post}?share_id=1`), [`${post}?share_id=1`]: refuse };
+    const answer = () => Response.json({ title: 'My favourite book?' });
+    expect(await findArticle(shared, pages({ ...moves, [about]: answer }))).toEqual({
+      title: 'My favourite book?',
+      link: post,
+    });
+    expect((await findArticle(shared, pages(moves))).title).toBe('My favourite book');
+  });
+
+  test('Medium: uses the feed, or else the words in the address', async () => {
+    const address = 'https://medium.com/@me/on-reading-well-0123456789ab';
+    const feed = '<item><title><![CDATA[On Reading Well!]]></title><guid>x/p/0123456789ab</guid>';
+    const fetchPage = pages({ 'https://medium.com/feed/@me': () => new Response(feed) });
+    expect((await findArticle(address, fetchPage)).title).toBe('On Reading Well!');
+    expect((await findArticle(address, pages({}))).title).toBe('On reading well');
+    expect(titleInAddress('https://a.test/about')).toBe('');
   });
 
   test('reads the title of a page', () => {
     const page = `<title>x</title><meta property="og:title" content="Burry&#x27;s Bet &amp; more">`;
     expect(titleInPage(page)).toBe("Burry's Bet & more");
     expect(titleInPage('<title data-a="1"> Only this </title>')).toBe('Only this');
-  });
-
-  test('says in plain words what went wrong', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await answer(0)).toMatch(/select some text/);
-    expect(await answer({ code: '28000' }, false)).toMatch(/no longer works/);
-    expect(await answer({ code: '22023' }, false)).toMatch(/only a link/);
-    expect(await answer({ code: 'XX000' }, false)).toMatch(/server had a problem/);
-    expect(await saveFromPhone({}, vi.fn(), noTitle)).toMatch(/code is missing/);
   });
 });
 

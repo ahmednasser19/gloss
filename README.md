@@ -102,7 +102,14 @@ Then:
 
 ## 5. Save from iPhone and iPad
 
-In Gloss, open **Settings > Set up the shortcut**: copy your code, add the shortcut, and paste the code when it asks. After that you can select text in an app, tap Share, and choose **Save to Gloss**. Medium shares a highlight as a picture, so the shortcut reads the passage, author and title from it. Other apps usually share only the text: paste the article’s link when asked (Gloss finds its title and picture), type its name, or leave it empty to save to “Quick notes”.
+In Gloss, open **Settings > Set up the shortcut**: copy your code, add the shortcut, and paste the code when it asks. Then, in your reading apps:
+
+- **New Yorker, Substack, Reddit and most others:** copy the passage, share the article, and choose **Save to Gloss**. It asks which passage, with the copied text filled in. Gloss finds the title and picture.
+- **Medium:** highlight, share it as a picture, and choose **Save to Gloss**. The shortcut reads the passage, author and title from the picture.
+- **Safari:** select text, tap Share, and choose **Save to Gloss**.
+- **Kindle app:** share a quote as text, not as a picture. To bring in everything, also from a Kindle device, use the extension (step 4).
+
+You can also share only a selected passage. It then asks for the article’s link or name, and saves to “Quick notes” if you leave that empty.
 
 ### The iPhone shortcut
 

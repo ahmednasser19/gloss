@@ -30,19 +30,21 @@ const asText = (value: Value) => ({
 });
 
 // ---- steps ----
-const id = (number: number) => `61055000-0000-4000-8000-00000000000${number}`;
+const id = (number: number) => `61055000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const step = (name: string, parameters: Record<string, Value>) => ({
   WFWorkflowActionIdentifier: `is.workflow.actions.${name}`,
   WFWorkflowActionParameters: parameters,
 });
 const HAS_VALUE = 100;
 const HAS_NO_VALUE = 101;
-const startIf = (group: string, condition: number, value: Value) =>
+const CONTAINS = 99;
+const startIf = (group: string, condition: number, value: Value, words?: string) =>
   step('conditional', {
     GroupingIdentifier: group,
     WFControlFlowMode: 0,
     WFCondition: condition,
     WFInput: { Type: 'Variable', Variable: attachment(value) },
+    ...(words && { WFConditionalActionString: words }),
   });
 const otherwise = (group: string) =>
   step('conditional', { GroupingIdentifier: group, WFControlFlowMode: 1 });
@@ -57,12 +59,40 @@ const ANSWER = id(5);
 const REPLY = id(6);
 const IF_PICTURE = id(7);
 const IF_NO_LINK = id(8);
+const REPLY_TEXT = id(9);
+const IF_ONLY_LINK = id(10);
+const CLIPBOARD = id(11);
+const PASSAGE = id(12);
+const SECOND_REPLY = id(13);
 
 const field = (key: string, value: Value) => ({
   WFItemType: 0, // text
   WFKey: plainText(key),
   WFValue: value,
 });
+
+const send = (id: string, passage: Value) =>
+  step('downloadurl', {
+    UUID: id,
+    WFURL: `${CONFIG.url}/functions/v1/gloss`,
+    WFHTTPMethod: 'POST',
+    WFHTTPBodyType: 'JSON',
+    WFJSONValues: {
+      Value: {
+        WFDictionaryFieldValueItems: [
+          field('action', plainText('save')),
+          field('code', asText(resultOf(CODE, 'Text'))),
+          field('text', asText(passage)),
+          field('link', asText(resultOf(LINKS, 'URLs'))),
+          field('title', asText(variable('Title'))),
+          field('pictureText', asText(variable('Picture text'))),
+        ],
+      },
+      WFSerializationType: 'WFDictionaryFieldValue',
+    },
+  });
+const setReply = (value: Value) =>
+  step('setvariable', { WFVariableName: 'Reply', WFInput: attachment(value) });
 
 const actions = [
   step('gettext', { UUID: CODE, WFTextActionText: '' }), // filled in by the question below
@@ -93,28 +123,28 @@ const actions = [
   }),
   endIf(IF_NO_LINK),
   endIf(IF_PICTURE),
-  step('downloadurl', {
-    UUID: REPLY,
-    WFURL: `${CONFIG.url}/functions/v1/gloss`,
-    WFHTTPMethod: 'POST',
-    WFHTTPBodyType: 'JSON',
-    WFJSONValues: {
-      Value: {
-        WFDictionaryFieldValueItems: [
-          field('action', plainText('save')),
-          field('code', asText(resultOf(CODE, 'Text'))),
-          field('text', asText(sharedInput)),
-          field('link', asText(resultOf(LINKS, 'URLs'))),
-          field('title', asText(variable('Title'))),
-          field('pictureText', asText(variable('Picture text'))),
-        ],
-      },
-      WFSerializationType: 'WFDictionaryFieldValue',
-    },
+  send(REPLY, sharedInput),
+  step('gettext', {
+    UUID: REPLY_TEXT,
+    WFTextActionText: asText(resultOf(REPLY, 'Contents of URL')),
   }),
+  setReply(resultOf(REPLY_TEXT, 'Text')),
+  // A whole article was shared. The passage may have been copied just before.
+  startIf(IF_ONLY_LINK, CONTAINS, resultOf(REPLY_TEXT, 'Text'), 'only a link'),
+  step('getclipboard', { UUID: CLIPBOARD }),
+  step('ask', {
+    UUID: PASSAGE,
+    WFAskActionPrompt: 'Which passage do you want to save? Text you copied is already filled in.',
+    WFInputType: 'Text',
+    WFAllowsMultilineText: true,
+    WFAskActionDefaultAnswer: asText(resultOf(CLIPBOARD, 'Clipboard')),
+  }),
+  send(SECOND_REPLY, resultOf(PASSAGE, 'Provided Input')),
+  setReply(resultOf(SECOND_REPLY, 'Contents of URL')),
+  endIf(IF_ONLY_LINK),
   step('notification', {
     WFNotificationActionTitle: 'Gloss',
-    WFNotificationActionBody: asText(resultOf(REPLY, 'Contents of URL')),
+    WFNotificationActionBody: asText(variable('Reply')),
   }),
 ];
 
