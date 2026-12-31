@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent } from 'react';
 
-const isTyping = target => Boolean(target.closest?.('input, textarea, select, dialog'));
+const isTyping = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('input, textarea, select, dialog') !== null;
 
 // shortcuts: { key: action }. Ignored while typing or in a dialog.
-export function useShortcuts(shortcuts) {
-  const onKeyDown = useEffectEvent(event => {
+export function useShortcuts(shortcuts: Record<string, () => void>) {
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
     const action = shortcuts[event.key];
     if (!action) return;
@@ -13,7 +14,7 @@ export function useShortcuts(shortcuts) {
   });
 
   useEffect(() => {
-    const listener = event => onKeyDown(event);
+    const listener = (event: KeyboardEvent) => onKeyDown(event);
     document.addEventListener('keydown', listener);
     return () => document.removeEventListener('keydown', listener);
   }, []);

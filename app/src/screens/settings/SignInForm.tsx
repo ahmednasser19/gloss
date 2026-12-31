@@ -1,26 +1,33 @@
 import { useMutation } from '@tanstack/react-query';
-import { Button } from '../../components/Button.jsx';
-import { field } from '../../components/classes.js';
-import { countUnsynced } from '../../lib/library.js';
-import { signIn, UnsyncedChangesError } from '../../lib/sync.js';
-import { plural } from '../../lib/text.js';
-import { showToast } from '../../lib/toast.js';
-import { SectionText } from './Section.jsx';
+import type { SubmitEvent } from 'react';
+import { Button } from '../../components/Button';
+import { field } from '../../components/classes';
+import { countUnsynced } from '../../lib/library';
+import { signIn, UnsyncedChangesError } from '../../lib/sync';
+import { plural, readField } from '../../lib/text';
+import { errorMessage, showToast } from '../../lib/toast';
+import { SectionText } from './Section';
+
+interface Credentials {
+  email: string;
+  password: string;
+  discardUnsynced: boolean;
+}
 
 export function SignInForm() {
   const { mutate, reset, isPending, error } = useMutation({
-    mutationFn: ({ email, password, discardUnsynced }) =>
+    mutationFn: ({ email, password, discardUnsynced }: Credentials) =>
       signIn(email, password, { discardUnsynced }),
     onSuccess: () => showToast('Signed in'),
   });
   const wouldDiscard = error instanceof UnsyncedChangesError;
 
-  const submit = event => {
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     mutate({
-      email: data.get('email').trim(),
-      password: data.get('password'),
+      email: readField(data, 'email').trim(),
+      password: readField(data, 'password'),
       discardUnsynced: wouldDiscard, // the button said so
     });
   };
@@ -54,13 +61,13 @@ export function SignInForm() {
   );
 }
 
-function errorText(error) {
+function errorText(error: Error) {
   if (error instanceof UnsyncedChangesError) {
     const changes = plural(countUnsynced(), 'change');
     return `This device has ${changes} from another account that never synced. To keep them, sign in to that account first. Pressing the button again deletes them.`;
   }
   if (error instanceof TypeError) {
-    return 'Could not reach your project. Check your connection and src/config.js.';
+    return 'Could not reach your project. Check your connection and src/config.ts.';
   }
-  return error.message;
+  return errorMessage(error);
 }

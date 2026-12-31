@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 
 // Accepts files dropped anywhere on the page.
-export function useFileDrop(onDrop) {
+export function useFileDrop(onDrop: (files: File[]) => void) {
   useEffect(() => {
-    const hasFiles = event => event.dataTransfer?.types.includes('Files');
-    const allow = event => {
+    const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files');
+    const allow = (event: DragEvent) => {
       if (hasFiles(event)) event.preventDefault();
     };
-    const drop = event => {
-      if (!hasFiles(event)) return;
+    const drop = (event: DragEvent) => {
+      if (!event.dataTransfer || !hasFiles(event)) return;
       event.preventDefault();
       onDrop([...event.dataTransfer.files]);
     };

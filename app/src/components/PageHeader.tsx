@@ -1,5 +1,12 @@
-// children: search and filters.
-export function PageHeader({ title, subtitle, children }) {
+import type { ReactNode } from 'react';
+
+interface PageHeaderProps {
+  title: string;
+  subtitle?: string;
+  children?: ReactNode; // search and filters
+}
+
+export function PageHeader({ title, subtitle, children }: PageHeaderProps) {
   return (
     <header className="arrive mb-7 flex flex-wrap items-end gap-x-6 gap-y-4">
       <div>

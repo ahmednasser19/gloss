@@ -1,3 +1,5 @@
+import type { Color } from '../lib/text';
+
 // Class lists used by more than one component.
 const button =
   'inline-flex min-h-10.5 items-center justify-center gap-2 rounded-xl px-4.5 font-semibold transition duration-200 ease-spring not-disabled:hover:-translate-y-0.5 not-disabled:active:translate-y-0 not-disabled:active:scale-96 disabled:opacity-50 touch:min-h-11';
@@ -13,7 +15,7 @@ export const field =
 // Add a min-h-* class wherever you use this.
 export const textArea = `${field} field-sizing-content max-h-[50vh] resize-y`;
 
-export const TINTS = {
+export const TINTS: Record<Color, string> = {
   yellow: 'tint-yellow',
   pink: 'tint-pink',
   blue: 'tint-blue',

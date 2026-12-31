@@ -13,7 +13,9 @@ const PATHS = {
   tag: 'M4 4h8l8 8-8 8-8-8zM8 8h.01',
 };
 
-export function Icon({ name, className = 'size-5' }) {
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, className = 'size-5' }: { name: IconName; className?: string }) {
   return (
     <svg
       className={`flex-none fill-none stroke-current stroke-[1.6] ${className}`}

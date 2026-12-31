@@ -1,14 +1,25 @@
 import { Store } from '@tanstack/react-store';
 
-export const toastStore = new Store(null);
+export interface ToastAction {
+  label: string; // for example Undo
+  onClick: () => void;
+}
+export interface ToastContent {
+  message: string;
+  action?: ToastAction;
+}
 
-// action: { label, onClick }, for example Undo.
-export function showToast(message, action) {
+export const toastStore = new Store<ToastContent | null>(null);
+
+export function showToast(message: string, action?: ToastAction) {
   toastStore.setState(() => ({ message, action }));
 }
+export const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : 'Something went wrong';
+
 export const hideToast = () => toastStore.setState(() => null);
 
-export async function copyText(text, message = 'Copied') {
+export async function copyText(text: string, message = 'Copied') {
   try {
     await navigator.clipboard.writeText(text);
     showToast(message);

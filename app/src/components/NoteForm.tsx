@@ -1,12 +1,18 @@
-import { editHighlight } from '../lib/library.js';
-import { clean } from '../lib/text.js';
-import { ColorPicker } from './ColorPicker.jsx';
-import { textArea } from './classes.js';
-import { EditForm } from './EditForm.jsx';
+import { editHighlight } from '../lib/library';
+import { clean, readField } from '../lib/text';
+import type { Highlight } from '../types';
+import { ColorPicker } from './ColorPicker';
+import { textArea } from './classes';
+import { EditForm } from './EditForm';
 
-export function NoteForm({ highlight, onClose }) {
-  const save = data => {
-    editHighlight(highlight.id, { note: clean(data.get('note')) });
+interface NoteFormProps {
+  highlight: Highlight;
+  onClose: () => void;
+}
+
+export function NoteForm({ highlight, onClose }: NoteFormProps) {
+  const save = (data: FormData) => {
+    editHighlight(highlight.id, { note: clean(readField(data, 'note')) });
     onClose();
   };
   const field = (

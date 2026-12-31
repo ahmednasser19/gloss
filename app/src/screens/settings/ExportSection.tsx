@@ -1,7 +1,7 @@
-import { Button } from '../../components/Button.jsx';
-import { useLibrary } from '../../hooks/useLibrary.js';
-import { downloadFile, libraryToMarkdown, toBackup } from '../../lib/exporters.js';
-import { ButtonRow, Section, SectionText } from './Section.jsx';
+import { Button } from '../../components/Button';
+import { useLibrary } from '../../hooks/useLibrary';
+import { downloadFile, libraryToMarkdown, toBackup } from '../../lib/exporters';
+import { ButtonRow, Section, SectionText } from './Section';
 
 export function ExportSection() {
   const library = useLibrary();

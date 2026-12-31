@@ -1,38 +1,43 @@
 import { useParams } from '@tanstack/react-router';
-import { useState } from 'react';
-import { useLibrary } from '../hooks/useLibrary.js';
-import { closeAddDialog } from '../lib/addDialog.js';
-import { addHighlights } from '../lib/library.js';
-import { getPreference, setPreference } from '../lib/preferences.js';
-import { clean, parseTags, safeUrl, siteName } from '../lib/text.js';
-import { showToast } from '../lib/toast.js';
-import { Button } from './Button.jsx';
-import { ColorPicker } from './ColorPicker.jsx';
-import { field, textArea } from './classes.js';
-import { Dialog } from './Dialog.jsx';
-import { FormField } from './FormField.jsx';
+import { type SubmitEvent, useState } from 'react';
+import { useLibrary } from '../hooks/useLibrary';
+import { closeAddDialog } from '../lib/addDialog';
+import { addHighlights } from '../lib/library';
+import { getPreference, setPreference } from '../lib/preferences';
+import { type Color, clean, isColor, parseTags, readField, safeUrl, siteName } from '../lib/text';
+import { errorMessage, showToast } from '../lib/toast';
+import type { NewHighlight, Source } from '../types';
+import { Button } from './Button';
+import { ColorPicker } from './ColorPicker';
+import { field, textArea } from './classes';
+import { Dialog } from './Dialog';
+import { FormField } from './FormField';
 
 const MAX_SUGGESTIONS = 200;
 
 export function AddHighlightDialog() {
   const { sources, sourceById } = useLibrary();
   const { sourceId } = useParams({ strict: false });
-  const [color, setColor] = useState(getPreference('color') || 'yellow');
+  const lastColor = getPreference('color');
+  const [color, setColor] = useState<Color>(isColor(lastColor) ? lastColor : 'yellow');
 
-  const pickColor = next => {
+  const pickColor = (next: Color) => {
     setColor(next);
     setPreference('color', next);
   };
 
-  const save = async (event, close) => {
+  const save = async (event: SubmitEvent<HTMLFormElement>, close: () => void) => {
     event.preventDefault();
     const form = event.currentTarget;
     const item = readForm(new FormData(form), sources);
-    if (!clean(item.text) && !clean(item.note)) return form.elements.text.focus();
+    if (!clean(item.text) && !clean(item.note)) {
+      form.querySelector('textarea')?.focus();
+      return;
+    }
     try {
       showToast(resultMessage(await addHighlights([{ ...item, color }], { live: true })));
     } catch (error) {
-      showToast(error.message);
+      showToast(errorMessage(error));
     }
     close();
   };
@@ -59,7 +64,7 @@ export function AddHighlightDialog() {
               dir="auto"
               list="titles"
               autoComplete="off"
-              defaultValue={sourceById.get(sourceId)?.title}
+              defaultValue={sourceId && sourceById.get(sourceId)?.title}
             />
           </FormField>
           <datalist id="titles">
@@ -96,26 +101,26 @@ export function AddHighlightDialog() {
   );
 }
 
-function readForm(data, sources) {
-  const title = data.get('title').trim();
-  const url = safeUrl(data.get('url').trim());
+function readForm(data: FormData, sources: Source[]): NewHighlight {
+  const title = readField(data, 'title').trim();
+  const url = safeUrl(readField(data, 'url').trim());
   const known = sources.find(source => source.title === title);
   const kind = url ? 'article' : title ? 'book' : 'note';
   return {
     source_id: known?.id,
     source: known || {
       title: title || siteName(url) || 'Quick notes',
-      author: data.get('author'),
+      author: readField(data, 'author'),
       url,
       kind,
     },
-    text: data.get('text'),
-    note: data.get('note'),
-    tags: parseTags(data.get('tags')),
+    text: readField(data, 'text'),
+    note: readField(data, 'note'),
+    tags: parseTags(readField(data, 'tags')),
   };
 }
 
-function resultMessage({ added, merged }) {
+function resultMessage({ added, merged }: { added: number; merged: number }) {
   if (added) return 'Highlight added';
   return merged ? 'Added to the highlight you already have' : 'You already have this highlight';
 }

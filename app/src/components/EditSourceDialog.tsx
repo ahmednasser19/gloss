@@ -1,18 +1,25 @@
-import { editSource } from '../lib/library.js';
-import { clean, squash } from '../lib/text.js';
-import { Button } from './Button.jsx';
-import { field } from './classes.js';
-import { Dialog } from './Dialog.jsx';
-import { FormField } from './FormField.jsx';
+import type { SubmitEvent } from 'react';
+import { editSource } from '../lib/library';
+import { clean, readField, squash } from '../lib/text';
+import type { Source, SourceKind } from '../types';
+import { Button } from './Button';
+import { field } from './classes';
+import { Dialog } from './Dialog';
+import { FormField } from './FormField';
 
-export function EditSourceDialog({ source, onClosed }) {
-  const save = (event, close) => {
+interface EditSourceDialogProps {
+  source: Source;
+  onClosed: () => void;
+}
+
+export function EditSourceDialog({ source, onClosed }: EditSourceDialogProps) {
+  const save = (event: SubmitEvent<HTMLFormElement>, close: () => void) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     editSource(source.id, {
-      title: squash(clean(data.get('title'))) || 'Untitled',
-      author: clean(data.get('author')),
-      kind: data.get('kind'),
+      title: squash(clean(readField(data, 'title'))) || 'Untitled',
+      author: clean(readField(data, 'author')),
+      kind: readField(data, 'kind') as SourceKind,
     });
     close();
   };

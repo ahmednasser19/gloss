@@ -1,7 +1,12 @@
-import { COLORS } from '../lib/text.js';
-import { TINTS } from './classes.js';
+import { COLORS, type Color } from '../lib/text';
+import { TINTS } from './classes';
 
-export function ColorPicker({ value, onChange }) {
+interface ColorPickerProps {
+  value: Color;
+  onChange: (color: Color) => void;
+}
+
+export function ColorPicker({ value, onChange }: ColorPickerProps) {
   return (
     <fieldset className="flex items-center gap-0.5" aria-label="Colour">
       {COLORS.map(color => (

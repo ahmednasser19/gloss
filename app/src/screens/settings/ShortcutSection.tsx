@@ -1,14 +1,10 @@
-import { Button } from '../../components/Button.jsx';
-import { textLink } from '../../components/classes.js';
-import { useAccountEmail } from '../../hooks/useAccount.js';
-import {
-  useConnectionCodes,
-  useCreateCode,
-  useDeleteCode,
-} from '../../hooks/useConnectionCodes.js';
-import { shortcutDetails } from '../../lib/supabase.js';
-import { CopyRow } from './CopyRow.jsx';
-import { ButtonRow, Section, SectionText } from './Section.jsx';
+import { Button } from '../../components/Button';
+import { textLink } from '../../components/classes';
+import { useAccountEmail } from '../../hooks/useAccount';
+import { useConnectionCodes, useCreateCode, useDeleteCode } from '../../hooks/useConnectionCodes';
+import { shortcutDetails } from '../../lib/supabase';
+import { CopyRow } from './CopyRow';
+import { ButtonRow, Section, SectionText } from './Section';
 
 export function ShortcutSection() {
   const email = useAccountEmail();
@@ -35,7 +31,7 @@ export function ShortcutSection() {
   );
 }
 
-function ShortcutSteps({ details }) {
+function ShortcutSteps({ details }: { details: ReturnType<typeof shortcutDetails> }) {
   return (
     <>
       <ol className="mt-3 grid max-w-[62ch] list-decimal gap-1.75 ps-5 text-soft [&_code]:rounded-md [&_code]:bg-hover [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-sm [&_code]:text-ink">

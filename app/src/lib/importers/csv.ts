@@ -1,5 +1,6 @@
-import { parseTags, safeUrl } from '../text.js';
-import { parseDate } from './shared.js';
+import type { NewHighlight } from '../../types';
+import { parseTags, safeUrl } from '../text';
+import { parseDate } from './shared';
 
 // Column names we understand, starting with Readwise's.
 const COLUMNS = {
@@ -14,23 +15,27 @@ const COLUMNS = {
   date: ['highlighted at', 'date'],
   url: ['url', 'source url'],
 };
+type Field = keyof typeof COLUMNS;
+type CsvRecord = Record<Field, string>;
 
-export function readCsv(text) {
+export function readCsv(text: string) {
   const [header = [], ...rows] = parseRows(text);
   const names = header.map(name => name.trim().toLowerCase());
-  const indexes = Object.entries(COLUMNS).map(([field, options]) => [
-    field,
-    names.findIndex(name => options.includes(name)),
-  ]);
-  if (indexes[0][1] < 0) throw new Error('No “Highlight” or “Text” column found in this CSV.');
+  const fields = Object.keys(COLUMNS) as Field[];
+  const columnOf = (field: Field) => names.findIndex(name => COLUMNS[field].includes(name));
+  const indexes = fields.map(field => [field, columnOf(field)] as const);
+  if (columnOf('text') < 0) throw new Error('No “Highlight” or “Text” column found in this CSV.');
 
   return rows
-    .map(row => Object.fromEntries(indexes.map(([field, index]) => [field, row[index] || ''])))
+    .map(
+      row =>
+        Object.fromEntries(indexes.map(([field, index]) => [field, row[index] || ''])) as CsvRecord,
+    )
     .filter(record => record.text)
     .map(toItem);
 }
 
-function toItem(record) {
+function toItem(record: CsvRecord): NewHighlight {
   const isBook = Boolean(record.amazonId) || !record.url;
   return {
     source: {
@@ -49,9 +54,9 @@ function toItem(record) {
 }
 
 // Handles quoted cells, which may contain commas, line breaks and doubled quotes.
-function parseRows(text) {
-  const rows = [];
-  let row = [];
+function parseRows(text: string) {
+  const rows: string[][] = [];
+  let row: string[] = [];
   let cell = '';
   let isQuoted = false;
 

@@ -1,22 +1,26 @@
 import { Link } from '@tanstack/react-router';
 import { useStore } from '@tanstack/react-store';
 import { useState } from 'react';
-import { Button } from '../components/Button.jsx';
-import { TINTS, textLink } from '../components/classes.js';
-import { EmptyState } from '../components/EmptyState.jsx';
-import { Note } from '../components/Note.jsx';
-import { Passage } from '../components/Passage.jsx';
-import { useLibrary } from '../hooks/useLibrary.js';
-import { useShortcuts } from '../hooks/useShortcuts.js';
+import { Button } from '../components/Button';
+import { TINTS, textLink } from '../components/classes';
+import { EmptyState } from '../components/EmptyState';
+import { Note } from '../components/Note';
+import { Passage } from '../components/Passage';
+import { useLibrary } from '../hooks/useLibrary';
+import { useShortcuts } from '../hooks/useShortcuts';
+import type { Library } from '../lib/library';
 import {
+  type Answer,
   addMoreToReview,
   answerReview,
+  type ReviewSet,
   remainingIds,
   reviewGap,
   reviewStore,
-} from '../lib/review.js';
-import { plural } from '../lib/text.js';
-import { showToast } from '../lib/toast.js';
+} from '../lib/review';
+import { plural } from '../lib/text';
+import { showToast } from '../lib/toast';
+import type { Highlight, Source } from '../types';
 
 const LONG_TEXT = 420;
 const CARD = 'glass animate-turn rounded-3xl px-9.5 py-10 phone:px-5.5 phone:py-6.5';
@@ -34,16 +38,13 @@ export function ReviewScreen() {
     );
   }
 
-  const highlight = library.highlightById.get(remainingIds(set)[0]);
+  const highlight = library.highlightById.get(remainingIds(set)[0] ?? '');
+  const source = highlight && library.sourceById.get(highlight.source_id);
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-150px)] max-w-180 flex-col gap-6 phone:min-h-[calc(100dvh-160px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
       <ProgressBar set={set} highlightById={library.highlightById} />
-      {highlight ? (
-        <ReviewCard
-          key={highlight.id}
-          highlight={highlight}
-          source={library.sourceById.get(highlight.source_id)}
-        />
+      {highlight && source ? (
+        <ReviewCard key={highlight.id} highlight={highlight} source={source} />
       ) : (
         <Finished library={library} count={set.ids.length} />
       )}
@@ -51,7 +52,12 @@ export function ReviewScreen() {
   );
 }
 
-function ProgressBar({ set, highlightById }) {
+interface ProgressBarProps {
+  set: ReviewSet;
+  highlightById: Map<string, Highlight>;
+}
+
+function ProgressBar({ set, highlightById }: ProgressBarProps) {
   return (
     <div
       className="mb-auto flex gap-1.25"
@@ -69,13 +75,13 @@ function ProgressBar({ set, highlightById }) {
   );
 }
 
-function ReviewCard({ highlight, source }) {
+function ReviewCard({ highlight, source }: { highlight: Highlight; source: Source }) {
   const [isNoteShown, setIsNoteShown] = useState(false);
   const { text, note, color } = highlight;
   const passage = text || note;
   const hiddenNote = text && note;
 
-  const answers = [
+  const answers: { id: Answer; label: string; when: string }[] = [
     { id: 'soon', label: 'Soon', when: 'In 2 days' },
     { id: 'later', label: 'Later', when: `In ${plural(reviewGap(highlight), 'day')}` },
     { id: 'never', label: 'I know this', when: 'Stop showing it' },
@@ -132,7 +138,7 @@ function ReviewCard({ highlight, source }) {
   );
 }
 
-function Finished({ library, count }) {
+function Finished({ library, count }: { library: Library; count: number }) {
   const reviewMore = () => {
     if (!addMoreToReview(library)) showToast('You have seen everything that is due');
   };

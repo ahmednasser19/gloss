@@ -1,6 +1,6 @@
 // "Doe, Jane; Roe, Sam" becomes "Jane Doe, Sam Roe".
-export const readableAuthors = authors =>
-  (authors || '')
+export const readableAuthors = (authors: string) =>
+  authors
     .split(';')
     .map(name => {
       const parts = name.split(',').map(part => part.trim());
@@ -9,4 +9,4 @@ export const readableAuthors = authors =>
     .join(', ');
 
 // Milliseconds, or undefined when the date cannot be read.
-export const parseDate = text => Date.parse(text) || undefined;
+export const parseDate = (text = '') => Date.parse(text) || undefined;

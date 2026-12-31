@@ -1,20 +1,25 @@
 import { beforeEach, expect, test } from 'vitest';
-import { toBackup } from '../lib/exporters.js';
-import { readBackup } from '../lib/importers/backup.js';
-import { readClippings } from '../lib/importers/clippings.js';
-import { readCsv } from '../lib/importers/csv.js';
-import { readHtml } from '../lib/importers/html.js';
-import { addHighlights, clearLibrary, editSource, libraryStore } from '../lib/library.js';
-import { clean } from '../lib/text.js';
-import { book } from './helpers.jsx';
+import { toBackup } from '../lib/exporters';
+import { readBackup } from '../lib/importers/backup';
+import { readClippings } from '../lib/importers/clippings';
+import { readCsv } from '../lib/importers/csv';
+import { readHtml } from '../lib/importers/html';
+import { addHighlights, clearLibrary, editSource, libraryStore } from '../lib/library';
+import { clean } from '../lib/text';
+import type { NewSource } from '../types';
+import { book } from './helpers';
 
 const library = () => libraryStore.state;
 beforeEach(clearLibrary);
 
 test('ids match the ones made before and in setup.sql', async () => {
-  const source = { kind: 'article', title: 'Art', url: 'https://www.ex.com/a?utm_source=x' };
+  const source: NewSource = {
+    kind: 'article',
+    title: 'Art',
+    url: 'https://www.ex.com/a?utm_source=x',
+  };
   await addHighlights([{ source, text: 'Second' }]);
-  expect(library().sources[0].id).toBe('9094269d-233a-21dd-aa16-bc8cfd94ba89');
+  expect(library().sources[0]?.id).toBe('9094269d-233a-21dd-aa16-bc8cfd94ba89');
 });
 
 test('importing twice adds nothing the second time', async () => {
@@ -32,7 +37,7 @@ test('adding a passage again by hand keeps both notes and all tags', async () =>
 
 test('a backup of a renamed book does not make a second copy', async () => {
   await addHighlights([{ source: book('Dune'), text: 'Fear' }]);
-  await editSource(library().sources[0].id, { title: 'Renamed' });
+  await editSource(library().sources[0]?.id ?? '', { title: 'Renamed' });
   const { added } = await addHighlights(readBackup(toBackup(library())));
   expect(added).toBe(0);
   expect(library().sources).toHaveLength(1);
@@ -51,14 +56,14 @@ test('a backup keeps only values the database accepts', () => {
     ]),
   );
   expect(item).toMatchObject({ note: '', tags: [], created_at: Date.UTC(2024, 0, 1) });
-  expect(item.source).toMatchObject({ title: '7', kind: 'article', url: '' });
+  expect(item?.source).toMatchObject({ title: '7', kind: 'article', url: '' });
 });
 
 test('cut emoji and null characters are removed', () => {
   expect(clean('a\ud83d\u0000b 😀')).toBe('ab 😀');
 });
 
-const clipping = (kind, place, text) =>
+const clipping = (kind: string, place: string, text: string) =>
   `Dune (Herbert, Frank)\n- Your ${kind} | ${place} | Added on Monday, January 1, 2024 10:00:00 AM\n\n${text}\n==========\n`;
 
 test('Kindle notes join their highlight, also with shortened ranges', () => {
@@ -67,7 +72,7 @@ test('Kindle notes join their highlight, also with shortened ranges', () => {
   );
   expect(items).toHaveLength(1);
   expect(items[0]).toMatchObject({ text: 'Fear', note: 'My note', location: '1406' });
-  expect(items[0].source).toEqual({ kind: 'book', title: 'Dune', author: 'Frank Herbert' });
+  expect(items[0]?.source).toEqual({ kind: 'book', title: 'Dune', author: 'Frank Herbert' });
 });
 
 test('Kindle keeps the longest version of an adjusted highlight', () => {
@@ -93,5 +98,5 @@ test('Readwise CSV with quotes, commas and line breaks', () => {
     'Highlight,Book Title,Amazon Book ID,Tags\r\n"Say ""hi"",\nthen go",Dune,X1,"a, b"\r\n',
   );
   expect(item).toMatchObject({ text: 'Say "hi",\nthen go', tags: ['a', 'b'] });
-  expect(item.source.kind).toBe('book');
+  expect(item?.source.kind).toBe('book');
 });

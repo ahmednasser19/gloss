@@ -1,17 +1,18 @@
-import { fold } from './text.js';
+import type { Highlight, Source } from '../types';
+import { fold } from './text';
 
 // Rows are replaced when edited, so a remembered text stays correct for as long as both rows live.
-const remembered = new WeakMap();
+const remembered = new WeakMap<Highlight, { source?: Source; text: string }>();
 
-function searchText(highlight, source) {
+function searchText(highlight: Highlight, source?: Source) {
   const known = remembered.get(highlight);
-  if (known?.source === source) return known.text;
+  if (known && known.source === source) return known.text;
   const parts = [
     highlight.text,
     highlight.note,
     highlight.tags.join(' '),
-    source.title,
-    source.author,
+    source?.title,
+    source?.author,
   ];
   const text = fold(parts.join(' '));
   remembered.set(highlight, { source, text });
@@ -19,7 +20,11 @@ function searchText(highlight, source) {
 }
 
 // Keeps the highlights that contain every word of the query.
-export function searchHighlights(highlights, sourceById, query) {
+export function searchHighlights(
+  highlights: Highlight[],
+  sourceById: Map<string, Source>,
+  query: string,
+) {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return highlights;
   return highlights.filter(highlight => {

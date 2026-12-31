@@ -1,11 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { addHighlights, clearLibrary, editHighlight, libraryStore } from '../lib/library.js';
-import { refreshReview, resetReview } from '../lib/review.js';
-import { toastStore } from '../lib/toast.js';
-import { book, openApp } from './helpers.jsx';
+import { addHighlights, clearLibrary, editHighlight, libraryStore } from '../lib/library';
+import { refreshReview, resetReview } from '../lib/review';
+import { toastStore } from '../lib/toast';
+import { book, openApp } from './helpers';
 
-const only = () => libraryStore.state.highlights[0];
+const only = () => {
+  const [highlight] = libraryStore.state.highlights;
+  if (!highlight) throw new Error('The library is empty');
+  return highlight;
+};
+const textIn = (label: string) => screen.getByLabelText<HTMLTextAreaElement>(label).value;
 
 beforeEach(async () => {
   await clearLibrary();
@@ -74,7 +79,7 @@ describe('a highlight', () => {
     await user.type(screen.getByLabelText('Note'), ' and new');
     await user.click(screen.getByRole('button', { name: 'Favourite' }));
     await editHighlight(only().id, { color: 'blue' });
-    expect(screen.getByLabelText('Note').value).toBe('old and new');
+    expect(textIn('Note')).toBe('old and new');
     await user.click(screen.getByRole('button', { name: 'Save note' }));
     expect(only()).toMatchObject({ note: 'old and new', favorite: true, color: 'blue' });
   });
@@ -116,10 +121,12 @@ describe('a highlight', () => {
 });
 
 test('importing a file from Settings', async () => {
-  const { user } = openApp('/settings');
+  const { user, router } = openApp('/settings');
   const csv = 'Highlight,Book Title\n"Hello, world",Greetings';
   const file = new File([csv], 'readwise.csv', { type: 'text/csv' });
   await user.upload(await screen.findByLabelText('Files to import'), file);
   expect(await screen.findByText('1 highlight added')).toBeTruthy();
   expect(only().text).toBe('Hello, world');
+  await user.click(screen.getByRole('button', { name: 'Open library' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 });

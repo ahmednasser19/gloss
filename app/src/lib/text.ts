@@ -1,26 +1,33 @@
-export const COLORS = ['yellow', 'pink', 'blue', 'green', 'orange'];
+export const COLORS = ['yellow', 'pink', 'blue', 'green', 'orange'] as const;
+export type Color = (typeof COLORS)[number];
+
+export const isColor = (value: unknown): value is Color => COLORS.includes(value as Color);
+
+type MaybeText = string | null | undefined;
 
 const ODD_SPACES = /[\u00a0\u2000-\u200a\u202f]/g;
 // Null characters, invisible marks and halves of a cut emoji. The database refuses some of these.
 // biome-ignore lint/suspicious/noControlCharactersInRegex: null characters are what we look for.
 const UNWANTED = /[\u0000\u200b\ufeff]|[\ud800-\udfff]/gu;
 
-export const clean = text => (text || '').replace(ODD_SPACES, ' ').replace(UNWANTED, '').trim();
+export const clean = (text: MaybeText) =>
+  (text || '').replace(ODD_SPACES, ' ').replace(UNWANTED, '').trim();
 
-export const squash = text => (text || '').replace(/[ \t\n\r\f\v]+/g, ' ').trim();
+export const squash = (text: MaybeText) => (text || '').replace(/[ \t\n\r\f\v]+/g, ' ').trim();
 
 // Removes case, accents and Arabic vowel marks, so search ignores them.
-export const fold = text =>
+export const fold = (text: string) =>
   text
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f\u064b-\u0652]/g, '');
 
-export const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
+export const plural = (count: number, word: string) =>
+  `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
 
-export const safeUrl = url => (/^https?:\/\//i.test(url || '') ? url : '');
+export const safeUrl = (url: MaybeText) => (url && /^https?:\/\//i.test(url) ? url : '');
 
-export function siteName(url) {
+export function siteName(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
   } catch {
@@ -28,7 +35,13 @@ export function siteName(url) {
   }
 }
 
-export function parseTags(text) {
+export function parseTags(text: MaybeText) {
   const tags = (text || '').split(',').map(tag => clean(tag).replace(/^#/, ''));
   return [...new Set(tags.filter(Boolean))];
+}
+
+// The text typed into a form field.
+export function readField(data: FormData, name: string) {
+  const value = data.get(name);
+  return typeof value === 'string' ? value : '';
 }

@@ -1,20 +1,23 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Button } from '../components/Button.jsx';
-import { primaryButton, quietButton } from '../components/classes.js';
-import { EmptyState } from '../components/EmptyState.jsx';
-import { HighlightList } from '../components/HighlightList.jsx';
-import { PageHeader } from '../components/PageHeader.jsx';
-import { SearchBox } from '../components/SearchBox.jsx';
-import { SegmentedControl } from '../components/SegmentedControl.jsx';
-import { Volume } from '../components/Volume.jsx';
-import { useAccountEmail } from '../hooks/useAccount.js';
-import { useLibrary } from '../hooks/useLibrary.js';
-import { useSearch } from '../hooks/useSearch.js';
-import { openAddDialog } from '../lib/addDialog.js';
-import { plural } from '../lib/text.js';
+import { Button } from '../components/Button';
+import { primaryButton, quietButton } from '../components/classes';
+import { EmptyState } from '../components/EmptyState';
+import { HighlightList } from '../components/HighlightList';
+import { PageHeader } from '../components/PageHeader';
+import { SearchBox } from '../components/SearchBox';
+import { SegmentedControl } from '../components/SegmentedControl';
+import { Volume } from '../components/Volume';
+import { useAccountEmail } from '../hooks/useAccount';
+import { useLibrary } from '../hooks/useLibrary';
+import { useSearch } from '../hooks/useSearch';
+import { openAddDialog } from '../lib/addDialog';
+import { plural } from '../lib/text';
+import type { Highlight, Source, SourceKind } from '../types';
 
-const KINDS = [
+type KindFilter = 'all' | SourceKind;
+
+const KINDS: { value: KindFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'book', label: 'Books' },
   { value: 'article', label: 'Articles' },
@@ -24,7 +27,7 @@ const KINDS = [
 export function LibraryScreen() {
   const { highlights, sources, bySource, sourceById } = useLibrary();
   const { query, setQuery, results, isSearching } = useSearch(highlights, sourceById);
-  const [kind, setKind] = useState('all');
+  const [kind, setKind] = useState<KindFilter>('all');
 
   if (!highlights.length) return <Welcome />;
 
@@ -50,7 +53,12 @@ export function LibraryScreen() {
   );
 }
 
-function SearchResults({ results, sourceById }) {
+interface SearchResultsProps {
+  results: Highlight[];
+  sourceById: Map<string, Source>;
+}
+
+function SearchResults({ results, sourceById }: SearchResultsProps) {
   if (!results.length) return <EmptyState text="Nothing matches. Try fewer or shorter words." />;
   return (
     <div className="max-w-180">
@@ -59,12 +67,17 @@ function SearchResults({ results, sourceById }) {
   );
 }
 
-function Shelf({ sources, bySource }) {
+interface ShelfProps {
+  sources: Source[];
+  bySource: Map<string, Highlight[]>;
+}
+
+function Shelf({ sources, bySource }: ShelfProps) {
   if (!sources.length) return <EmptyState text="Nothing of this kind yet." />;
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(158px,1fr))] gap-8.5 max-[560px]:grid-cols-2 max-[560px]:gap-7">
       {sources.map(source => (
-        <Volume key={source.id} source={source} highlights={bySource.get(source.id)} />
+        <Volume key={source.id} source={source} highlights={bySource.get(source.id) ?? []} />
       ))}
     </div>
   );

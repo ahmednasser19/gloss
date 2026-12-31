@@ -1,28 +1,37 @@
-import { clean } from '../text.js';
-import { parseDate, readableAuthors } from './shared.js';
+import type { NewHighlight } from '../../types';
+import { clean } from '../text';
+import { parseDate, readableAuthors } from './shared';
 
 // Kindle's "My Clippings.txt". The words depend on the Kindle's language.
 const BOOKMARK = /bookmark|marcador|signet|lesezeichen|segnalibro/i;
 const NOTE = /\bnote\b|\bnota\b|\bnotiz\b|ملاحظة/i;
 
-export function readClippings(text) {
+interface Entry {
+  item: NewHighlight & { text: string };
+  isNote: boolean;
+  from: number;
+  to: number;
+}
+
+export function readClippings(text: string) {
   const entries = text
     .split(/^={6,}\s*$/m)
     .map(readEntry)
-    .filter(Boolean);
+    .filter(entry => entry !== null);
   const highlights = keepLongest(entries.filter(entry => !entry.isNote));
 
-  for (const { item, from } of entries.filter(entry => entry.isNote)) {
+  for (const entry of entries.filter(other => other.isNote)) {
+    const { item, from } = entry;
     const match = highlights.find(
       h => from && isSameBook(h.item, item) && h.from <= from && from <= h.to,
     );
     if (match) match.item.note = [match.item.note, item.text].filter(Boolean).join('\n');
-    else highlights.push({ item: { ...item, text: '', note: item.text } });
+    else highlights.push({ ...entry, item: { ...item, text: '', note: item.text } });
   }
   return highlights.map(h => h.item);
 }
 
-function readEntry(block) {
+function readEntry(block: string): Entry | null {
   const lines = block.replace(/\r/g, '').trim().split('\n');
   if (lines.length < 2) return null;
   const [heading, details, ...body] = lines;
@@ -41,22 +50,22 @@ function readEntry(block) {
       created_at: parseDate(
         details
           .split('|')
-          .pop()
-          .replace(/^.*?\bon\b\s+\w+,\s*/, ''),
+          .at(-1)
+          ?.replace(/^.*?\bon\b\s+\w+,\s*/, ''),
       ),
     },
   };
 }
 
 // "Title (Author)"
-function readBook(heading) {
+function readBook(heading: string): NewHighlight['source'] {
   const [, title = heading, author = ''] =
     heading.match(/^(.*)\s\(((?:[^()]|\([^()]*\))*)\)$/) || [];
   return { kind: 'book', title, author: readableAuthors(author) };
 }
 
 // The last range before the date. Older Kindles shorten its end: "1406-07" means 1406 to 1407.
-function readRange(details) {
+function readRange(details: string) {
   const place = details.split('|').slice(0, -1).join('|');
   const [, start = '0', end = start] = [...place.matchAll(/(\d+)(?:-(\d+))?/g)].pop() || [];
   const isShortened = Number(end) < Number(start) && end.length < start.length;
@@ -66,11 +75,11 @@ function readRange(details) {
   };
 }
 
-const isSameBook = (a, b) => a.source.title === b.source.title;
+const isSameBook = (a: NewHighlight, b: NewHighlight) => a.source.title === b.source.title;
 
 // Kindle logs a new entry each time you adjust a highlight. Keep the longest.
-function keepLongest(entries) {
-  const kept = [];
+function keepLongest(entries: Entry[]) {
+  const kept: Entry[] = [];
   for (const entry of entries) {
     const { text } = entry.item;
     const index = kept.findIndex(

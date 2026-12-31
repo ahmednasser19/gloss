@@ -1,5 +1,14 @@
-// options: [{ value, label }]
-export function SegmentedControl({ options, value, onChange }) {
+interface SegmentedControlProps<T extends string> {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}
+
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+}: SegmentedControlProps<T>) {
   return (
     <div className="glass flex rounded-[13px] p-0.75 phone:w-full">
       {options.map(option => (

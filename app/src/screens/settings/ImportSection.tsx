@@ -1,14 +1,15 @@
-import { useRef, useState } from 'react';
-import { IMPORT_TYPES } from '../../lib/importers/index.js';
-import { importFiles } from '../../lib/importFiles.js';
-import { Section, SectionText } from './Section.jsx';
+import { type ChangeEvent, useRef, useState } from 'react';
+import { useImportFiles } from '../../hooks/useImportFiles';
+import { IMPORT_TYPES } from '../../lib/importers/index';
+import { Section, SectionText } from './Section';
 
 export function ImportSection() {
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const importFiles = useImportFiles();
   const [isImporting, setIsImporting] = useState(false);
 
-  const importChosen = async event => {
-    const files = [...event.target.files];
+  const importChosen = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = [...(event.target.files ?? [])];
     event.target.value = ''; // so the same file can be chosen again
     setIsImporting(true);
     await importFiles(files);
@@ -31,7 +32,7 @@ export function ImportSection() {
         type="button"
         className="mt-4 block w-full rounded-2xl border-[1.5px] border-dashed border-soft p-5.5 text-start text-soft transition hover:border-accent hover:bg-glass-strong"
         disabled={isImporting}
-        onClick={() => inputRef.current.click()}
+        onClick={() => inputRef.current?.click()}
       >
         <b className="block font-semibold text-ink">
           {isImporting ? 'Importing…' : 'Choose files or drop them here'}

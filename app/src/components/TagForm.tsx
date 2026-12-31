@@ -1,11 +1,17 @@
-import { editHighlight } from '../lib/library.js';
-import { parseTags } from '../lib/text.js';
-import { field } from './classes.js';
-import { EditForm } from './EditForm.jsx';
+import { editHighlight } from '../lib/library';
+import { parseTags, readField } from '../lib/text';
+import type { Highlight } from '../types';
+import { field } from './classes';
+import { EditForm } from './EditForm';
 
-export function TagForm({ highlight, onClose }) {
-  const save = data => {
-    editHighlight(highlight.id, { tags: parseTags(data.get('tags')) });
+interface TagFormProps {
+  highlight: Highlight;
+  onClose: () => void;
+}
+
+export function TagForm({ highlight, onClose }: TagFormProps) {
+  const save = (data: FormData) => {
+    editHighlight(highlight.id, { tags: parseTags(readField(data, 'tags')) });
     onClose();
   };
   const input = (

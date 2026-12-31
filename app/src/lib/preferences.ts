@@ -1,5 +1,7 @@
 // Small settings that belong to this device only.
-export function getPreference(name) {
+type PreferenceName = 'color' | 'review' | 'theme';
+
+export function getPreference(name: PreferenceName) {
   try {
     return localStorage.getItem(`gloss-${name}`);
   } catch {
@@ -7,7 +9,7 @@ export function getPreference(name) {
   }
 }
 
-export function setPreference(name, value) {
+export function setPreference(name: PreferenceName, value: string) {
   try {
     localStorage.setItem(`gloss-${name}`, value);
   } catch {
@@ -15,7 +17,7 @@ export function setPreference(name, value) {
   }
 }
 
-export function applyTheme(theme) {
+export function applyTheme(theme: string | null) {
   if (theme) document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
 }

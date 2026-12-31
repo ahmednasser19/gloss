@@ -1,13 +1,13 @@
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link, type LinkProps, useLocation } from '@tanstack/react-router';
 import { useStore } from '@tanstack/react-store';
-import { useLayoutEffect, useRef } from 'react';
-import { useAccountEmail } from '../hooks/useAccount.js';
-import { useLibrary } from '../hooks/useLibrary.js';
-import { openAddDialog } from '../lib/addDialog.js';
-import { prefersLessMotion } from '../lib/motion.js';
-import { remainingIds, reviewStore } from '../lib/review.js';
-import { syncStore } from '../lib/sync.js';
-import { Icon, Logo } from './Icon.jsx';
+import { type MouseEvent, useLayoutEffect, useRef } from 'react';
+import { useAccountEmail } from '../hooks/useAccount';
+import { useLibrary } from '../hooks/useLibrary';
+import { openAddDialog } from '../lib/addDialog';
+import { prefersLessMotion } from '../lib/motion';
+import { remainingIds, reviewStore } from '../lib/review';
+import { type SyncStatus, syncStore } from '../lib/sync';
+import { Icon, type IconName, Logo } from './Icon';
 
 const MAX_TAGS = 12;
 
@@ -64,19 +64,25 @@ export function Navigation() {
         ))}
       </div>
       <div className="mt-auto pt-3.5 phone:contents">
-        {email && <SyncStatus />}
+        {email && <SyncLink />}
         <NavLink to="/settings" icon="gear" label="Settings" />
       </div>
     </nav>
   );
 }
 
-function NavLink({ to, params, icon, label, count }) {
+interface NavLinkProps extends Pick<LinkProps, 'to' | 'params'> {
+  label: string;
+  icon?: IconName;
+  count?: number;
+}
+
+function NavLink({ to, params, icon, label, count = 0 }: NavLinkProps) {
   const pathname = useLocation({ select: location => location.pathname });
   const isLibraryPage = to === '/' && pathname.startsWith('/source/');
 
   // Pressing the tab you are already on goes back to the top, as in other phone apps.
-  const scrollToTop = event => {
+  const scrollToTop = (event: MouseEvent<HTMLAnchorElement>) => {
     const isHere = event.currentTarget.dataset.status === 'active'; // set by TanStack Router
     if (!isHere) return;
     event.preventDefault();
@@ -100,7 +106,7 @@ function NavLink({ to, params, icon, label, count }) {
   );
 }
 
-const SYNC_LABELS = {
+const SYNC_LABELS: Record<SyncStatus, string> = {
   ok: 'Synced',
   syncing: 'Syncing',
   offline: 'Offline',
@@ -108,7 +114,7 @@ const SYNC_LABELS = {
   off: 'Not synced',
 };
 
-const SYNC_DOTS = {
+const SYNC_DOTS: Record<SyncStatus, string> = {
   ok: 'bg-[#45a55a]',
   syncing: 'animate-pulse bg-accent',
   offline: 'bg-soft',
@@ -116,7 +122,7 @@ const SYNC_DOTS = {
   off: 'bg-soft',
 };
 
-function SyncStatus() {
+function SyncLink() {
   const status = useStore(syncStore, sync => sync.status);
   return (
     <Link className={`${LINK} phone:hidden`} to="/settings">
@@ -128,17 +134,23 @@ function SyncStatus() {
 
 // Slides the glass indicator behind the current tab.
 function usePill() {
-  const navRef = useRef(null);
-  const pillRef = useRef(null);
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
     const nav = navRef.current;
     const pill = pillRef.current;
+    if (!nav || !pill) return;
 
     const move = () => {
-      const current = nav.querySelector('[data-tab]:is([data-status="active"], [data-current])');
+      const current = nav.querySelector<HTMLElement>(
+        '[data-tab]:is([data-status="active"], [data-current])',
+      );
       // On phones, screens without a tab of their own belong to “All”.
-      const target = current?.offsetWidth ? current : nav.querySelector('[href="/all"]');
+      const target = current?.offsetWidth
+        ? current
+        : nav.querySelector<HTMLElement>('[href="/all"]');
+      if (!target) return;
       pill.style.width = `${target.offsetWidth}px`;
       pill.style.height = `${target.offsetHeight}px`;
       pill.style.transform = `translate(${target.offsetLeft}px, ${target.offsetTop}px)`;

@@ -1,14 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App.jsx';
-import { loadAccount } from './lib/account.js';
-import { loadLibrary } from './lib/library.js';
-import { applyTheme, getPreference } from './lib/preferences.js';
-import { startReview } from './lib/review.js';
-import { openStorage } from './lib/storage.js';
-import { startSync } from './lib/sync.js';
-import { showToast } from './lib/toast.js';
-import { createAppRouter } from './router.jsx';
+import { App } from './App';
+import { loadAccount } from './lib/account';
+import { loadLibrary } from './lib/library';
+import { applyTheme, getPreference } from './lib/preferences';
+import { startReview } from './lib/review';
+import { openStorage } from './lib/storage';
+import { startSync } from './lib/sync';
+import { showToast } from './lib/toast';
+import { createAppRouter } from './router';
 import './styles/index.css';
 
 applyTheme(getPreference('theme'));
@@ -23,7 +23,9 @@ try {
 startReview();
 startSync();
 
-createRoot(document.getElementById('root')).render(
+const root = document.getElementById('root');
+if (!root) throw new Error('index.html has no #root element.');
+createRoot(root).render(
   <StrictMode>
     <App router={createAppRouter()} />
   </StrictMode>,

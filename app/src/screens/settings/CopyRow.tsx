@@ -1,7 +1,7 @@
-import { Button } from '../../components/Button.jsx';
-import { copyText } from '../../lib/toast.js';
+import { Button } from '../../components/Button';
+import { copyText } from '../../lib/toast';
 
-export function CopyRow({ label, value }) {
+export function CopyRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="mt-3">
       {label}

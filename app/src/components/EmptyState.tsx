@@ -1,5 +1,12 @@
-// children: buttons.
-export function EmptyState({ title, text, children }) {
+import type { ReactNode } from 'react';
+
+interface EmptyStateProps {
+  title?: string;
+  text: string;
+  children?: ReactNode; // buttons
+}
+
+export function EmptyState({ title, text, children }: EmptyStateProps) {
   return (
     <div className="arrive max-w-130 py-[6vh]">
       {title && <h2 className="mb-2 font-read text-[25px] leading-tight font-semibold">{title}</h2>}

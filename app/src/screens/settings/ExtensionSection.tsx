@@ -1,9 +1,9 @@
-import { Button } from '../../components/Button.jsx';
-import { useAccountEmail } from '../../hooks/useAccount.js';
-import { useCreateCode } from '../../hooks/useConnectionCodes.js';
-import { extensionCode } from '../../lib/supabase.js';
-import { CopyRow } from './CopyRow.jsx';
-import { ButtonRow, Section, SectionText } from './Section.jsx';
+import { Button } from '../../components/Button';
+import { useAccountEmail } from '../../hooks/useAccount';
+import { useCreateCode } from '../../hooks/useConnectionCodes';
+import { extensionCode } from '../../lib/supabase';
+import { CopyRow } from './CopyRow';
+import { ButtonRow, Section, SectionText } from './Section';
 
 export function ExtensionSection() {
   const email = useAccountEmail();

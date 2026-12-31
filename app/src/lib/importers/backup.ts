@@ -1,26 +1,32 @@
-import { clean, safeUrl } from '../text.js';
+import type { NewHighlight, SourceKind } from '../../types';
+import { clean, safeUrl } from '../text';
 
-const KINDS = ['book', 'article', 'note'];
+const KINDS: unknown[] = ['book', 'article', 'note'];
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const LATEST_DATE = 8.64e15;
 
+type Unknown = Record<string, unknown>;
+const isObject = (value: unknown): value is Unknown => typeof value === 'object' && value !== null;
+
 // A Gloss backup. It may have been edited by hand or made by another program,
 // so keep only values the database accepts.
-export function readBackup(text) {
+export function readBackup(text: string) {
   const data = JSON.parse(text);
   const items = Array.isArray(data) ? data : data?.items;
   if (!Array.isArray(items)) throw new Error('This is not a Gloss backup.');
-  return items.filter(item => item?.source).map(toItem);
+  return items.flatMap(item =>
+    isObject(item) && isObject(item.source) ? [toItem(item, item.source)] : [],
+  );
 }
 
-const toItem = item => ({
-  source_id: UUID.test(item.source_id) ? item.source_id.toLowerCase() : undefined,
+const toItem = (item: Unknown, source: Unknown): NewHighlight => ({
+  source_id: UUID.test(toText(item.source_id)) ? toText(item.source_id).toLowerCase() : undefined,
   source: {
-    title: toText(item.source.title),
-    author: toText(item.source.author),
-    kind: KINDS.includes(item.source.kind) ? item.source.kind : 'article',
-    url: safeUrl(toText(item.source.url)),
-    cover: safeUrl(toText(item.source.cover)),
+    title: toText(source.title),
+    author: toText(source.author),
+    kind: KINDS.includes(source.kind) ? (source.kind as SourceKind) : 'article',
+    url: safeUrl(toText(source.url)),
+    cover: safeUrl(toText(source.cover)),
   },
   text: toText(item.text),
   note: toText(item.note),
@@ -31,9 +37,10 @@ const toItem = item => ({
   created_at: toTime(item.created_at),
 });
 
-const toText = value => (['string', 'number'].includes(typeof value) ? String(value) : '');
+const toText = (value: unknown) =>
+  ['string', 'number'].includes(typeof value) ? String(value) : '';
 
-function toTime(value) {
-  const time = Math.round(typeof value === 'number' ? value : Date.parse(value));
+function toTime(value: unknown) {
+  const time = Math.round(typeof value === 'number' ? value : Date.parse(toText(value)));
   return time > 0 && time < LATEST_DATE ? time : undefined;
 }

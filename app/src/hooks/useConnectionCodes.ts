@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createCode, deleteCode, listCodes } from '../lib/sync.js';
-import { showToast } from '../lib/toast.js';
-import { useAccountEmail } from './useAccount.js';
+import { createCode, deleteCode, listCodes } from '../lib/sync';
+import { errorMessage, showToast } from '../lib/toast';
+import { useAccountEmail } from './useAccount';
 
-const showError = error => showToast(error.message);
+const showError = (error: unknown) => showToast(errorMessage(error));
 
 function useCodesKey() {
   return ['connection-codes', useAccountEmail()];

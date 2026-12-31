@@ -1,47 +1,64 @@
 import { Store } from '@tanstack/react-store';
-import { makeHighlightId, makeSourceId } from './ids.js';
-import { clearRows, readRows, writeRows } from './storage.js';
-import { COLORS, clean, squash } from './text.js';
-import { showToast } from './toast.js';
+import type { Highlight, NewHighlight, NewSource, Source, TableName, TableRows } from '../types';
+import { makeHighlightId, makeSourceId } from './ids';
+import { clearRows, readRows, writeRows } from './storage';
+import { clean, isColor, squash } from './text';
+import { errorMessage, showToast } from './toast';
 
 // All rows, including deleted ones, which other devices still need to hear about.
 // Rows are never changed in place: an edit puts a new object in the map.
-const tables = { sources: new Map(), highlights: new Map() };
+const tables: { [T in TableName]: Map<string, TableRows[T]> } = {
+  sources: new Map(),
+  highlights: new Map(),
+};
+const TABLE_NAMES: TableName[] = ['sources', 'highlights'];
+
+export interface Library {
+  highlights: Highlight[]; // newest first
+  sources: Source[];
+  bySource: Map<string, Highlight[]>; // in reading order
+  highlightById: Map<string, Highlight>;
+  sourceById: Map<string, Source>;
+  tags: { name: string; count: number }[];
+}
 
 // What the screens show. It is rebuilt by refreshLibrary, after rows change.
 export const libraryStore = new Store(buildLibrary());
 let isStale = false;
 
-const editListeners = new Set();
-export const onLocalEdit = listener => editListeners.add(listener);
+const editListeners = new Set<() => void>();
+export const onLocalEdit = (listener: () => void) => editListeners.add(listener);
 
-function buildLibrary() {
-  const highlights = [];
-  const bySource = new Map();
-  const tagCounts = new Map();
+function buildLibrary(): Library {
+  const highlights: Highlight[] = [];
+  const bySource = new Map<string, Highlight[]>();
+  const tagCounts = new Map<string, number>();
 
   for (const highlight of tables.highlights.values()) {
     const source = tables.sources.get(highlight.source_id);
     if (highlight.deleted || !source || source.deleted) continue;
     highlights.push(highlight);
-    if (!bySource.has(source.id)) bySource.set(source.id, []);
-    bySource.get(source.id).push(highlight);
+    const siblings = bySource.get(source.id);
+    if (siblings) siblings.push(highlight);
+    else bySource.set(source.id, [highlight]);
     for (const tag of highlight.tags) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
   }
 
   highlights.sort((a, b) => b.created_at - a.created_at);
 
-  const newest = new Map();
+  const newest = new Map<string, number>();
+  const sources: Source[] = [];
   for (const [id, list] of bySource) {
     newest.set(
       id,
       list.reduce((latest, h) => Math.max(latest, h.created_at), 0),
     );
+    const source = tables.sources.get(id);
+    if (source) sources.push(source);
     list.sort((a, b) => position(a) - position(b) || a.created_at - b.created_at);
   }
-  const sources = [...bySource.keys()]
-    .map(id => tables.sources.get(id))
-    .sort((a, b) => newest.get(b.id) - newest.get(a.id));
+  const newestIn = (source: Source) => newest.get(source.id) ?? 0;
+  sources.sort((a, b) => newestIn(b) - newestIn(a));
 
   return {
     highlights,
@@ -55,7 +72,7 @@ function buildLibrary() {
   };
 }
 
-const position = highlight => parseInt(highlight.location.match(/\d+/)?.[0] ?? 0, 10);
+const position = (highlight: Highlight) => Number(highlight.location.match(/\d+/)?.[0] ?? 0);
 
 export function refreshLibrary() {
   if (!isStale) return;
@@ -68,10 +85,12 @@ function publishEdit() {
   for (const listener of editListeners) listener();
 }
 
+async function loadTable<T extends TableName>(table: T) {
+  for (const row of await readRows(table)) tables[table].set(row.id, row);
+}
+
 export async function loadLibrary() {
-  for (const table of Object.keys(tables)) {
-    for (const row of await readRows(table)) tables[table].set(row.id, row);
-  }
+  await Promise.all(TABLE_NAMES.map(loadTable));
   isStale = true;
   refreshLibrary();
 }
@@ -84,27 +103,29 @@ export async function clearLibrary() {
 }
 
 // ---- rows, as sync sees them ----
-export const getRow = (table, id) => tables[table].get(id);
-export const getUnsyncedRows = table => [...tables[table].values()].filter(row => row.dirty);
+export const getRow = <T extends TableName>(table: T, id: string): TableRows[T] | undefined =>
+  tables[table].get(id);
+export const getUnsyncedRows = <T extends TableName>(table: T): TableRows[T][] =>
+  [...tables[table].values()].filter(row => row.dirty);
 export const countUnsynced = () =>
   getUnsyncedRows('sources').length + getUnsyncedRows('highlights').length;
 
 // Call refreshLibrary afterwards to show the change.
-export function saveRows(table, rows) {
+export function saveRows<T extends TableName>(table: T, rows: TableRows[T][]) {
   if (rows.length) isStale = true;
   for (const row of rows) tables[table].set(row.id, row);
   return writeRows(table, rows);
 }
 
 // ---- editing ----
-const changed = (row, patch) => ({
+const changed = <R extends Source | Highlight>(row: R, patch: Partial<R>): R => ({
   ...row,
   ...patch,
   updated_at: Math.max(Date.now(), row.updated_at + 1),
-  dirty: 1,
+  dirty: 1 as const,
 });
 
-async function editRow(table, id, patch) {
+async function editRow<T extends TableName>(table: T, id: string, patch: Partial<TableRows[T]>) {
   const row = getRow(table, id);
   if (!row) return;
   const saved = saveRows(table, [changed(row, patch)]);
@@ -112,14 +133,15 @@ async function editRow(table, id, patch) {
   try {
     await saved;
   } catch (error) {
-    showToast(error.message);
+    showToast(errorMessage(error));
   }
 }
-export const editHighlight = (id, patch) => editRow('highlights', id, patch);
-export const editSource = (id, patch) => editRow('sources', id, patch);
+export const editHighlight = (id: string, patch: Partial<Highlight>) =>
+  editRow('highlights', id, patch);
+export const editSource = (id: string, patch: Partial<Source>) => editRow('sources', id, patch);
 
 // ---- adding ----
-const newSource = (id, source) => ({
+const newSource = (id: string, source: NewSource & Pick<Source, 'kind'>): Source => ({
   id,
   title: source.title,
   author: clean(source.author),
@@ -132,14 +154,21 @@ const newSource = (id, source) => ({
   dirty: 1,
 });
 
-const newHighlight = (id, sourceId, item, previous) => ({
+type CleanItem = NewHighlight & { text: string; note: string };
+
+const newHighlight = (
+  id: string,
+  sourceId: string,
+  item: CleanItem,
+  previous?: Highlight,
+): Highlight => ({
   id,
   source_id: sourceId,
   text: item.text,
   note: item.note,
-  color: COLORS.includes(item.color) ? item.color : 'yellow',
+  color: isColor(item.color) ? item.color : 'yellow',
   tags: item.tags || [],
-  location: String(item.location || ''),
+  location: item.location || '',
   favorite: Boolean(item.favorite),
   review_at: 0,
   review_step: 0,
@@ -150,7 +179,11 @@ const newHighlight = (id, sourceId, item, previous) => ({
 });
 
 // What to change on a highlight you already have. Returns null when there is nothing new.
-function mergePatch(existing, item, isLive) {
+function mergePatch(
+  existing: Highlight,
+  item: CleanItem,
+  isLive: boolean,
+): Partial<Highlight> | null {
   if (!isLive) return item.note && !existing.note && !existing.deleted ? { note: item.note } : null;
 
   const tags = [...new Set([...existing.tags, ...(item.tags || [])])];
@@ -159,12 +192,11 @@ function mergePatch(existing, item, isLive) {
   return hasNewNote || tags.length > existing.tags.length ? { note, tags } : null;
 }
 
-// items: [{ source: { title, author, kind, url, cover }, source_id?, text, note, color, tags, ... }]
 // live: typed by hand just now, so it may bring back something deleted and add to what is there.
 // Imports (not live) never overwrite edits and never bring back deleted highlights.
-export async function addHighlights(items, { live = false } = {}) {
-  const sources = new Map();
-  const highlights = new Map();
+export async function addHighlights(items: NewHighlight[], { live = false } = {}) {
+  const sources = new Map<string, Source>();
+  const highlights = new Map<string, Highlight>();
   let added = 0;
   let merged = 0;
 
@@ -175,7 +207,7 @@ export async function addHighlights(items, { live = false } = {}) {
     const source = {
       ...item.source,
       title: squash(clean(item.source.title)) || item.source.url || 'Quick notes',
-      kind: item.source.kind || 'article',
+      kind: item.source.kind ?? ('article' as const),
     };
     const sourceId = item.source_id || (await makeSourceId(source));
     const knownSource = sources.get(sourceId) || getRow('sources', sourceId);

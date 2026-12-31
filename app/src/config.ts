@@ -1,4 +1,5 @@
 // Fill these in once (Supabase > Project Settings > API Keys / Data API).
+// If you change the address, change it in app/vercel.json too: the site may only talk to that one.
 // Both values are safe to be public: your highlights are protected by your sign-in.
 export const CONFIG = {
   url: 'https://oqjmedvuqwpwmjwvihpr.supabase.co',

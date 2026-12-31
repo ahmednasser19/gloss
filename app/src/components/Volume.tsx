@@ -1,11 +1,18 @@
 import { Link } from '@tanstack/react-router';
 import { useStore } from '@tanstack/react-store';
-import { openedSourceStore, setOpenedSource } from '../lib/motion.js';
-import { plural, siteName } from '../lib/text.js';
-import { Cover } from './Cover.jsx';
+import type { PointerEvent } from 'react';
+import { openedSourceStore, setOpenedSource } from '../lib/motion';
+import { plural, siteName } from '../lib/text';
+import type { Highlight, Source } from '../types';
+import { Cover } from './Cover';
+
+interface VolumeProps {
+  source: Source;
+  highlights: Highlight[];
+}
 
 // One source on the library shelf.
-export function Volume({ source, highlights }) {
+export function Volume({ source, highlights }: VolumeProps) {
   const isOpened = useStore(openedSourceStore, id => id === source.id);
   const site = siteName(source.url);
   const origin = source.kind === 'book' ? source.author : site || source.author;
@@ -32,7 +39,12 @@ export function Volume({ source, highlights }) {
 }
 
 // The volume tilts towards the mouse and its shine follows (see cover-lean in styles/utilities.css).
-function leanTowardsPointer({ pointerType, currentTarget, clientX, clientY }) {
+function leanTowardsPointer({
+  pointerType,
+  currentTarget,
+  clientX,
+  clientY,
+}: PointerEvent<HTMLElement>) {
   if (pointerType !== 'mouse') return;
   const box = currentTarget.getBoundingClientRect();
   const x = (clientX - box.left) / box.width - 0.5;

@@ -1,11 +1,13 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { EmptyState } from '../components/EmptyState.jsx';
-import { HighlightList } from '../components/HighlightList.jsx';
-import { PageHeader } from '../components/PageHeader.jsx';
-import { SearchBox } from '../components/SearchBox.jsx';
-import { useLibrary } from '../hooks/useLibrary.js';
-import { useSearch } from '../hooks/useSearch.js';
-import { plural } from '../lib/text.js';
+import type { ReactNode } from 'react';
+import { EmptyState } from '../components/EmptyState';
+import { HighlightList } from '../components/HighlightList';
+import { PageHeader } from '../components/PageHeader';
+import { SearchBox } from '../components/SearchBox';
+import { useLibrary } from '../hooks/useLibrary';
+import { useSearch } from '../hooks/useSearch';
+import { plural } from '../lib/text';
+import type { Highlight } from '../types';
 
 const CHIP = 'flex-none rounded-xl border border-rim bg-glass-strong px-3.25 py-2 font-medium';
 
@@ -57,8 +59,14 @@ export function TagScreen() {
   );
 }
 
-// children: shown between the header and the list.
-function ListScreen({ title, highlights, emptyText, children }) {
+interface ListScreenProps {
+  title: string;
+  highlights: Highlight[];
+  emptyText: string;
+  children?: ReactNode; // shown between the header and the list
+}
+
+function ListScreen({ title, highlights, emptyText, children }: ListScreenProps) {
   const { sourceById } = useLibrary();
   const { query, setQuery, results } = useSearch(highlights, sourceById);
   const hasHighlights = highlights.length > 0;

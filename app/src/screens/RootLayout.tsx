@@ -1,15 +1,15 @@
 import { Outlet, useMatches, useNavigate } from '@tanstack/react-router';
 import { useStore } from '@tanstack/react-store';
 import { useState } from 'react';
-import { AddHighlightDialog } from '../components/AddHighlightDialog.jsx';
-import { Navigation } from '../components/Navigation.jsx';
-import { SEARCH_ID } from '../components/SearchBox.jsx';
-import { Toast } from '../components/Toast.jsx';
-import { useFileDrop } from '../hooks/useFileDrop.js';
-import { useShortcuts } from '../hooks/useShortcuts.js';
-import { addDialogStore, openAddDialog } from '../lib/addDialog.js';
-import { importFiles } from '../lib/importFiles.js';
-import { screenDirection } from '../lib/motion.js';
+import { AddHighlightDialog } from '../components/AddHighlightDialog';
+import { Navigation } from '../components/Navigation';
+import { SEARCH_ID } from '../components/SearchBox';
+import { Toast } from '../components/Toast';
+import { useFileDrop } from '../hooks/useFileDrop';
+import { useImportFiles } from '../hooks/useImportFiles';
+import { useShortcuts } from '../hooks/useShortcuts';
+import { addDialogStore, openAddDialog } from '../lib/addDialog';
+import { type ScreenDirection, screenDirection } from '../lib/motion';
 
 export function RootLayout() {
   const isAdding = useStore(addDialogStore, isOpen => isOpen);
@@ -20,7 +20,7 @@ export function RootLayout() {
     document.getElementById(SEARCH_ID)?.focus();
   };
 
-  useFileDrop(importFiles);
+  useFileDrop(useImportFiles());
   useShortcuts({ n: openAddDialog, '/': search });
 
   return (
@@ -33,7 +33,7 @@ export function RootLayout() {
   );
 }
 
-const ENTER = {
+const ENTER: Record<ScreenDirection | 'opening', string> = {
   forward: 'animate-slide-forward',
   back: 'animate-slide-back',
   none: '',
@@ -42,8 +42,11 @@ const ENTER = {
 
 // A new key for each address restarts the entrance animation.
 function Screen() {
-  const path = useMatches({ select: matches => matches.at(-1).pathname });
-  const [shown, setShown] = useState({ path, direction: 'opening' });
+  const path = useMatches({ select: matches => matches.at(-1)?.pathname ?? '/' });
+  const [shown, setShown] = useState<{ path: string; direction: keyof typeof ENTER }>({
+    path,
+    direction: 'opening',
+  });
   if (path !== shown.path) setShown({ path, direction: screenDirection(shown.path, path) });
 
   return (

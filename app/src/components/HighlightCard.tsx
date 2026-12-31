@@ -1,21 +1,33 @@
 import { Link } from '@tanstack/react-router';
 import { memo, useState } from 'react';
-import { editHighlight } from '../lib/library.js';
-import { safeUrl, siteName } from '../lib/text.js';
-import { copyText, showToast } from '../lib/toast.js';
-import { Icon } from './Icon.jsx';
-import { Note } from './Note.jsx';
-import { NoteForm } from './NoteForm.jsx';
-import { Passage } from './Passage.jsx';
-import { SourceImage } from './SourceImage.jsx';
-import { TagForm } from './TagForm.jsx';
+import { editHighlight } from '../lib/library';
+import { safeUrl, siteName } from '../lib/text';
+import { copyText, showToast } from '../lib/toast';
+import type { Highlight, Source } from '../types';
+import { Icon, type IconName } from './Icon';
+import { Note } from './Note';
+import { NoteForm } from './NoteForm';
+import { Passage } from './Passage';
+import { SourceImage } from './SourceImage';
+import { TagForm } from './TagForm';
 
 const LEAVE_TIME = 190; // just under the 200 ms fade below
 const QUIET_LINK = 'hover:text-ink hover:underline';
 
-// showSource: also say where it came from, for lists that mix sources.
-export const HighlightCard = memo(function HighlightCard({ highlight, source, showSource }) {
-  const [openForm, setOpenForm] = useState(null); // 'note', 'tags' or null
+type FormName = 'note' | 'tags';
+
+interface HighlightCardProps {
+  highlight: Highlight;
+  source: Source;
+  showSource: boolean; // also say where it came from, for lists that mix sources
+}
+
+export const HighlightCard = memo(function HighlightCard({
+  highlight,
+  source,
+  showSource,
+}: HighlightCardProps) {
+  const [openForm, setOpenForm] = useState<FormName | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
   const { id, text, note, color, tags, location } = highlight;
   const closeForm = () => setOpenForm(null);
@@ -63,7 +75,7 @@ export const HighlightCard = memo(function HighlightCard({ highlight, source, sh
 });
 
 // Clicking the note edits it: a shortcut for the note button below.
-function EditableNote({ text, onEdit }) {
+function EditableNote({ text, onEdit }: { text: string; onEdit: () => void }) {
   const editUnlessSelecting = () => {
     if (!String(window.getSelection())) onEdit();
   };
@@ -74,7 +86,7 @@ function EditableNote({ text, onEdit }) {
   );
 }
 
-function SourceLinks({ source }) {
+function SourceLinks({ source }: { source: Source }) {
   const site = siteName(safeUrl(source.url));
   return (
     <>
@@ -108,7 +120,14 @@ function SourceLinks({ source }) {
   );
 }
 
-function Actions({ highlight, source, onOpenForm, onDelete }) {
+interface ActionsProps {
+  highlight: Highlight;
+  source: Source;
+  onOpenForm: (form: FormName) => void;
+  onDelete: () => void;
+}
+
+function Actions({ highlight, source, onOpenForm, onDelete }: ActionsProps) {
   const { id, text, note, favorite } = highlight;
   const origin = [source.title, source.author].filter(Boolean).join(', ');
   return (
@@ -135,7 +154,14 @@ function Actions({ highlight, source, onOpenForm, onDelete }) {
   );
 }
 
-function IconButton({ icon, label, pressed, onClick }) {
+interface IconButtonProps {
+  icon: IconName;
+  label: string;
+  pressed?: boolean;
+  onClick: () => void;
+}
+
+function IconButton({ icon, label, pressed, onClick }: IconButtonProps) {
   return (
     <button
       type="button"

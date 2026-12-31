@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { SegmentedControl } from '../../components/SegmentedControl.jsx';
-import { applyTheme, getPreference, setPreference } from '../../lib/preferences.js';
-import { ButtonRow, Section } from './Section.jsx';
+import { SegmentedControl } from '../../components/SegmentedControl';
+import { applyTheme, getPreference, setPreference } from '../../lib/preferences';
+import { ButtonRow, Section } from './Section';
 
 const THEMES = [
   { value: '', label: 'Match device' },
@@ -11,7 +11,7 @@ const THEMES = [
 
 export function AppearanceSection() {
   const [theme, setTheme] = useState(getPreference('theme') || '');
-  const changeTheme = next => {
+  const changeTheme = (next: string) => {
     setTheme(next);
     setPreference('theme', next);
     applyTheme(next);

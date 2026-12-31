@@ -1,6 +1,7 @@
 import { Store } from '@tanstack/react-store';
-import { accountStore, followOtherTabs, setSession, updateAccount } from './account.js';
-import { sha256 } from './ids.js';
+import type { TableName, TableRows } from '../types';
+import { accountStore, followOtherTabs, setSession, updateAccount } from './account';
+import { sha256 } from './ids';
 import {
   clearLibrary,
   countUnsynced,
@@ -9,23 +10,27 @@ import {
   onLocalEdit,
   refreshLibrary,
   saveRows,
-} from './library.js';
-import { resetReview } from './review.js';
-import { requestRest, requestSession } from './supabase.js';
+} from './library';
+import { resetReview } from './review';
+import { ApiError, endSession, type RestOptions, requestRest, requestSession } from './supabase';
+import { errorMessage } from './toast';
 
 const PAGE_SIZE = 1000;
 const PUSH_SIZE = 500;
 const OVERLAP = 5_000_000; // microseconds; re-reads writes that finished out of order
 
-// status: 'off', 'syncing', 'ok', 'offline' or 'error'.
-export const syncStore = new Store({ status: 'off', error: '' });
-const setStatus = (status, error = '') => syncStore.setState(() => ({ status, error }));
+export type SyncStatus = 'off' | 'syncing' | 'ok' | 'offline' | 'error';
+export const syncStore = new Store<{ status: SyncStatus; error: string }>({
+  status: 'off',
+  error: '',
+});
+const setStatus = (status: SyncStatus, error = '') => syncStore.setState(() => ({ status, error }));
 
 // ---- account ----
 export class UnsyncedChangesError extends Error {}
 
 // One device holds one account's library, so another account starts empty.
-export async function signIn(email, password, { discardUnsynced = false } = {}) {
+export async function signIn(email: string, password: string, { discardUnsynced = false } = {}) {
   const session = await requestSession('password', { email, password });
   const { uid } = accountStore.state;
   const isOtherAccount = Boolean(uid) && uid !== session.uid;
@@ -40,9 +45,15 @@ export async function signIn(email, password, { discardUnsynced = false } = {}) 
   syncNow();
 }
 
-export async function signOut() {
+async function forgetSession() {
   await setSession(null);
   setStatus('off');
+}
+
+export async function signOut() {
+  const { session } = accountStore.state;
+  await forgetSession();
+  if (session) endSession(session.access).catch(() => {}); // offline: it expires by itself
 }
 
 async function getAccessToken() {
@@ -56,22 +67,24 @@ async function getAccessToken() {
     await setSession(fresh);
     return fresh.access;
   } catch (error) {
-    const isRefused = error.status >= 400 && error.status < 500 && error.status !== 429;
+    const status = error instanceof ApiError ? error.status : 0;
+    const isRefused = status >= 400 && status < 500 && status !== 429;
     if (!isRefused) throw error;
-    await signOut();
+    await forgetSession();
     throw new Error('Your session ended. Sign in again to keep syncing.', { cause: error });
   }
 }
 
-const request = async (path, options) => requestRest(path, await getAccessToken(), options);
+const request = async <T = null>(path: string, options?: RestOptions) =>
+  requestRest<T>(path, await getAccessToken(), options);
 
 // ---- syncing ----
-let running = null;
-let queued = null;
-let timer = 0;
+let running: Promise<void> | null = null;
+let queued: Promise<void> | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
 // Asking again during a sync queues one more, so edits made meanwhile go out right away.
-export function syncNow() {
+export function syncNow(): Promise<void> {
   if (running) {
     queued ??= running.then(() => {
       queued = null;
@@ -95,65 +108,75 @@ async function syncAll() {
   if (!navigator.onLine) return setStatus('offline');
   setStatus('syncing');
   try {
-    for (const table of ['sources', 'highlights']) {
+    for (const table of ['sources', 'highlights'] as const) {
       await pull(table);
       await push(table);
     }
     setStatus('ok');
   } catch (error) {
-    if (!accountStore.state.session) setStatus('off', error.message);
+    if (!accountStore.state.session) setStatus('off', errorMessage(error));
     else if (error instanceof TypeError)
       setStatus('offline'); // fetch could not connect
-    else setStatus('error', error.message);
+    else setStatus('error', errorMessage(error));
   } finally {
     refreshLibrary(); // also shows what arrived before an error
   }
 }
 
-async function pull(table) {
+type ServerRow<T extends TableName> = Omit<TableRows[T], 'dirty'> & {
+  user_id: string;
+  synced_at: number;
+};
+
+async function pull<T extends TableName>(table: T) {
   const since = Math.max(0, (accountStore.state.cursor?.[table] ?? 0) - OVERLAP);
   let filter = `synced_at=gt.${since}`;
   let newest = since;
 
   for (;;) {
-    const page = await request(`${table}?select=*&${filter}&order=synced_at,id&limit=${PAGE_SIZE}`);
-    const fresh = page.filter(row => !(getRow(table, row.id)?.updated_at >= row.updated_at));
-    await saveRows(table, fresh.map(toLocalRow));
+    const query = `select=*&${filter}&order=synced_at,id&limit=${PAGE_SIZE}`;
+    const page = await request<ServerRow<T>[]>(`${table}?${query}`);
+    const fresh = page.filter(row => (getRow(table, row.id)?.updated_at ?? -1) < row.updated_at);
+    await saveRows(
+      table,
+      fresh.map(row => toLocalRow<T>(row)),
+    );
 
     const last = page.at(-1);
     if (last) newest = last.synced_at;
-    if (page.length < PAGE_SIZE) break;
+    if (!last || page.length < PAGE_SIZE) break;
     // Continue after the last row itself. Counting rows would skip some when others change meanwhile.
     filter = `or=(synced_at.gt.${last.synced_at},and(synced_at.eq.${last.synced_at},id.gt.${last.id}))`;
   }
   updateAccount({ cursor: { ...accountStore.state.cursor, [table]: newest } });
 }
 
-function toLocalRow(serverRow) {
-  const row = { ...serverRow };
-  delete row.user_id;
-  delete row.synced_at;
-  return row;
+function toLocalRow<T extends TableName>(serverRow: ServerRow<T>) {
+  const { user_id, synced_at, ...row } = serverRow;
+  return row as unknown as TableRows[T];
 }
 
-function withoutDirty(localRow) {
+function withoutDirty<T extends TableName>(localRow: TableRows[T]): TableRows[T] {
   const row = { ...localRow };
   delete row.dirty;
   return row;
 }
 
-async function push(table) {
+async function push<T extends TableName>(table: T) {
   const rows = getUnsyncedRows(table);
   for (let start = 0; start < rows.length; start += PUSH_SIZE) {
     const part = rows.slice(start, start + PUSH_SIZE);
     await request(`${table}?on_conflict=user_id,id`, {
       method: 'POST',
       prefer: 'resolution=merge-duplicates,return=minimal',
-      body: part.map(withoutDirty),
+      body: part.map(row => withoutDirty<T>(row)),
     });
     // Rows edited while sending stay marked, and go out next time.
     const unchanged = part.filter(row => getRow(table, row.id) === row);
-    await saveRows(table, unchanged.map(withoutDirty));
+    await saveRows(
+      table,
+      unchanged.map(row => withoutDirty<T>(row)),
+    );
   }
 }
 
@@ -166,12 +189,14 @@ export function startSync() {
   window.addEventListener('online', () => syncSoon(300));
   window.addEventListener('focus', () => syncSoon(300));
   document.addEventListener('visibilitychange', () => syncSoon(0));
-  setInterval(() => document.visibilityState === 'visible' && syncSoon(0), 60_000);
+  setInterval(() => {
+    if (document.visibilityState === 'visible') syncSoon(0);
+  }, 60_000);
   syncNow();
 }
 
 // ---- connection codes ----
-export async function createCode(label) {
+export async function createCode(label: string) {
   const bytes = crypto.getRandomValues(new Uint8Array(24));
   const code = [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
   await request('capture_codes', {
@@ -181,7 +206,12 @@ export async function createCode(label) {
   });
   return code;
 }
+export interface ConnectionCode {
+  code_hash: string;
+  label: string;
+  created_at: string;
+}
 export const listCodes = () =>
-  request('capture_codes?select=code_hash,label,created_at&order=created_at');
-export const deleteCode = hash =>
+  request<ConnectionCode[]>('capture_codes?select=code_hash,label,created_at&order=created_at');
+export const deleteCode = (hash: string) =>
   request(`capture_codes?code_hash=eq.${hash}`, { method: 'DELETE' });

@@ -1,8 +1,14 @@
-import { Icon } from './Icon.jsx';
+import { Icon } from './Icon';
 
 export const SEARCH_ID = 'search';
 
-export function SearchBox({ label, value, onChange }) {
+interface SearchBoxProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export function SearchBox({ label, value, onChange }: SearchBoxProps) {
   return (
     <label className="glass flex h-10.5 w-65 items-center gap-2 rounded-[13px] px-3 text-soft focus-within:ring-2 focus-within:ring-accent phone:w-full touch:h-11.5">
       <Icon name="search" />

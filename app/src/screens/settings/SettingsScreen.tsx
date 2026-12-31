@@ -1,10 +1,10 @@
-import { PageHeader } from '../../components/PageHeader.jsx';
-import { AppearanceSection } from './AppearanceSection.jsx';
-import { ExportSection } from './ExportSection.jsx';
-import { ExtensionSection } from './ExtensionSection.jsx';
-import { ImportSection } from './ImportSection.jsx';
-import { ShortcutSection } from './ShortcutSection.jsx';
-import { SyncSection } from './SyncSection.jsx';
+import { PageHeader } from '../../components/PageHeader';
+import { AppearanceSection } from './AppearanceSection';
+import { ExportSection } from './ExportSection';
+import { ExtensionSection } from './ExtensionSection';
+import { ImportSection } from './ImportSection';
+import { ShortcutSection } from './ShortcutSection';
+import { SyncSection } from './SyncSection';
 
 export function SettingsScreen() {
   return (

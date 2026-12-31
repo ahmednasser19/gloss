@@ -1,21 +1,23 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Cover } from '../components/Cover.jsx';
-import { textLink } from '../components/classes.js';
-import { EditSourceDialog } from '../components/EditSourceDialog.jsx';
-import { EmptyState } from '../components/EmptyState.jsx';
-import { HighlightList } from '../components/HighlightList.jsx';
-import { Icon } from '../components/Icon.jsx';
-import { useLibrary } from '../hooks/useLibrary.js';
-import { toMarkdown } from '../lib/exporters.js';
-import { setOpenedSource } from '../lib/motion.js';
-import { plural, safeUrl, siteName } from '../lib/text.js';
-import { copyText } from '../lib/toast.js';
+import { Cover } from '../components/Cover';
+import { textLink } from '../components/classes';
+import { EditSourceDialog } from '../components/EditSourceDialog';
+import { EmptyState } from '../components/EmptyState';
+import { HighlightList } from '../components/HighlightList';
+import { Icon } from '../components/Icon';
+import { useLibrary } from '../hooks/useLibrary';
+import { toMarkdown } from '../lib/exporters';
+import { setOpenedSource } from '../lib/motion';
+import { plural, safeUrl, siteName } from '../lib/text';
+import { copyText } from '../lib/toast';
+import type { Highlight, Source } from '../types';
 
 export function SourceScreen() {
   const { sourceId } = useParams({ from: '/source/$sourceId' });
   const { sourceById, bySource } = useLibrary();
   const source = sourceById.get(sourceId);
+  const highlights = bySource.get(sourceId) ?? [];
   const title = source?.title;
 
   useEffect(() => setOpenedSource(sourceId), [sourceId]);
@@ -37,8 +39,8 @@ export function SourceScreen() {
       </Link>
       {source ? (
         <>
-          <SourceHeader source={source} highlights={bySource.get(sourceId)} />
-          <HighlightList highlights={bySource.get(sourceId)} sourceById={sourceById} />
+          <SourceHeader source={source} highlights={highlights} />
+          <HighlightList highlights={highlights} sourceById={sourceById} />
         </>
       ) : (
         <EmptyState title="This source is empty" text="Its highlights were deleted." />
@@ -47,7 +49,12 @@ export function SourceScreen() {
   );
 }
 
-function SourceHeader({ source, highlights }) {
+interface SourceHeaderProps {
+  source: Source;
+  highlights: Highlight[];
+}
+
+function SourceHeader({ source, highlights }: SourceHeaderProps) {
   const [isEditing, setIsEditing] = useState(false);
   const url = safeUrl(source.url);
   const origin = source.author || siteName(url);

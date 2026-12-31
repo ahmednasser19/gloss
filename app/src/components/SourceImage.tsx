@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { safeUrl } from '../lib/text.js';
+import { safeUrl } from '../lib/text';
 
 // The article's or book's picture. Shows nothing when the site blocks or removed it.
-export function SourceImage({ url, className }) {
-  const [failedUrl, setFailedUrl] = useState(null);
+export function SourceImage({ url, className }: { url: string; className: string }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   if (!safeUrl(url) || url === failedUrl) return null;
   return (
     <img

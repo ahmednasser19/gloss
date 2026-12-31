@@ -1,7 +1,14 @@
-import { TINTS } from './classes.js';
+import type { Color } from '../lib/text';
+import { TINTS } from './classes';
+
+interface PassageProps {
+  color: Color;
+  className: string;
+  children: string;
+}
 
 // The highlighted text itself.
-export function Passage({ color, className, children }) {
+export function Passage({ color, className, children }: PassageProps) {
   return (
     <blockquote dir="auto" className={`font-read whitespace-pre-line wrap-anywhere ${className}`}>
       <mark

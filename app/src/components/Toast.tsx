@@ -1,6 +1,6 @@
 import { useStore } from '@tanstack/react-store';
 import { useEffect, useState } from 'react';
-import { hideToast, toastStore } from '../lib/toast.js';
+import { hideToast, toastStore } from '../lib/toast';
 
 export function Toast() {
   const toast = useStore(toastStore, value => value);
@@ -15,7 +15,7 @@ export function Toast() {
 
   const runAction = () => {
     hideToast();
-    shown.action.onClick();
+    shown?.action?.onClick();
   };
 
   return (

@@ -1,4 +1,5 @@
-import { CONFIG } from '../config.js';
+import { CONFIG } from '../config';
+import type { Session } from '../types';
 
 // The few Supabase calls Gloss needs, so no client library is required.
 
@@ -6,16 +7,20 @@ const BASE_URL = CONFIG.url.replace(/\/+$/, '');
 const API_KEY = CONFIG.key;
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
     super(message);
     this.status = status;
   }
 }
 
-const readJson = response => response.json().catch(() => ({}));
+const readJson = (response: Response) => response.json().catch(() => ({}));
 
-// grant: 'password' or 'refresh_token'.
-export async function requestSession(grant, body) {
+export async function requestSession(
+  grant: 'password' | 'refresh_token',
+  body: Record<string, string>,
+): Promise<Session> {
   const response = await fetch(`${BASE_URL}/auth/v1/token?grant_type=${grant}`, {
     method: 'POST',
     headers: { apikey: API_KEY, 'Content-Type': 'application/json' },
@@ -35,7 +40,25 @@ export async function requestSession(grant, body) {
   };
 }
 
-export async function requestRest(path, accessToken, { method = 'GET', body, prefer } = {}) {
+// Ends this device's session on the server too, so its tokens stop working.
+export const endSession = (accessToken: string) =>
+  fetch(`${BASE_URL}/auth/v1/logout?scope=local`, {
+    method: 'POST',
+    headers: { apikey: API_KEY, Authorization: `Bearer ${accessToken}` },
+  });
+
+export interface RestOptions {
+  method?: 'GET' | 'POST' | 'DELETE';
+  body?: unknown;
+  prefer?: string;
+}
+
+// T: what the server answers with. Only GET requests answer with anything.
+export async function requestRest<T>(
+  path: string,
+  accessToken: string,
+  { method = 'GET', body, prefer }: RestOptions = {},
+): Promise<T> {
   const response = await fetch(`${BASE_URL}/rest/v1/${path}`, {
     method,
     headers: {
@@ -44,9 +67,9 @@ export async function requestRest(path, accessToken, { method = 'GET', body, pre
       'Content-Type': 'application/json',
       ...(prefer && { Prefer: prefer }),
     },
-    body: body && JSON.stringify(body),
+    body: body ? JSON.stringify(body) : undefined,
   });
-  if (response.ok) return method === 'GET' ? response.json() : null;
+  if (response.ok) return method === 'GET' ? response.json() : (null as T);
 
   const data = await readJson(response);
   const isMissingTable = data.code === 'PGRST205' || data.code === '42P01';
@@ -59,9 +82,9 @@ export async function requestRest(path, accessToken, { method = 'GET', body, pre
 }
 
 // Codes let the extension and the iPhone shortcut save highlights without a password.
-export const extensionCode = code =>
+export const extensionCode = (code: string) =>
   `gloss_${btoa(JSON.stringify({ u: BASE_URL, k: API_KEY, c: code }))}`;
-export const shortcutDetails = code => ({
+export const shortcutDetails = (code: string) => ({
   url: `${BASE_URL}/rest/v1/rpc/quick_capture`,
   key: API_KEY,
   code,

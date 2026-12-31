@@ -1,13 +1,13 @@
 import { useStore } from '@tanstack/react-store';
-import { Button } from '../../components/Button.jsx';
-import { useAccountEmail } from '../../hooks/useAccount.js';
-import { countUnsynced } from '../../lib/library.js';
-import { signOut, syncNow, syncStore } from '../../lib/sync.js';
-import { showToast } from '../../lib/toast.js';
-import { ButtonRow, Section, SectionText } from './Section.jsx';
-import { SignInForm } from './SignInForm.jsx';
+import { Button } from '../../components/Button';
+import { useAccountEmail } from '../../hooks/useAccount';
+import { countUnsynced } from '../../lib/library';
+import { type SyncStatus, signOut, syncNow, syncStore } from '../../lib/sync';
+import { showToast } from '../../lib/toast';
+import { ButtonRow, Section, SectionText } from './Section';
+import { SignInForm } from './SignInForm';
 
-const STATUS_TEXT = {
+const STATUS_TEXT: Record<SyncStatus, string> = {
   off: '',
   ok: 'Everything is up to date.',
   syncing: 'Syncing…',
