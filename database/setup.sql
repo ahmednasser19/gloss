@@ -168,22 +168,56 @@ begin
 end $$;
 
 -- A flat version that is easy to call from an iPhone or iPad shortcut.
+-- p_image_text: the text read from a shared picture. Medium shares a highlight as a picture that shows
+-- the author, the passage, "— Title" and "medium.com/...", each on its own lines.
+drop function if exists public.quick_capture(text, text, text, text, text); -- the version without p_image_text
 create or replace function public.quick_capture(
-  p_code text, p_text text, p_url text default '', p_title text default '', p_note text default '')
-returns int language sql security definer set search_path = '' as $$
-  select public.capture(p_code, jsonb_build_array(jsonb_build_object(
-    'text', p_text, 'live', true,
-    'source', jsonb_build_object('title', p_title, 'url', p_url,
-      'kind', case when coalesce(p_url, '') = '' then 'note' else 'article' end))
+  p_code text, p_text text default '', p_url text default '', p_title text default '',
+  p_note text default '', p_image_text text default '')
+returns int language plpgsql security definer set search_path = '' as $$
+declare
+  link text := coalesce(substring(p_url from 'https?://\S+'), '');
+  body text := coalesce(p_text, '');
+  ttl text := btrim(coalesce(p_title, ''));
+  author text := '';
+  lines text[]; total int; title_at int;
+begin
+  lines := array(select btrim(l.line) from regexp_split_to_table(p_image_text, '[\r\n]+') with ordinality as l(line, n)
+                  where btrim(l.line) <> '' order by l.n);
+  total := cardinality(lines);
+
+  if total >= 4 and lines[total] ~* '^medium\.com' then
+    title_at := total - 1;
+    -- A long title takes more than one line. Its first line starts with a dash.
+    for i in reverse total - 1 .. greatest(3, total - 3) loop
+      if lines[i] ~ '^[—–-]' then title_at := i; exit; end if;
+    end loop;
+    author := lines[1];
+    body := array_to_string(lines[2:title_at - 1], ' ');
+    if ttl = '' then
+      ttl := regexp_replace(array_to_string(lines[title_at:total - 1], ' '), '^[—–-]+\s*', '');
+    end if;
+  elsif total > 0 then
+    body := array_to_string(lines, ' ');
+  elsif body ~ '^\s*(Image\s+)?https?://\S+\s*$' then
+    raise exception 'Only a link was shared. Select or copy some text first.' using errcode = '22023';
+  end if;
+
+  return public.capture(p_code, jsonb_build_array(jsonb_build_object(
+    'text', body, 'live', true,
+    'source', jsonb_build_object('title', ttl, 'author', author, 'url', link,
+      'kind', case when link = '' then 'note' else 'article' end))
     -- only when there is a note, so saving a passage again keeps the note it already has
-    || case when coalesce(p_note, '') = '' then '{}'::jsonb else jsonb_build_object('note', p_note) end))
-$$;
+    || case when coalesce(p_note, '') = '' then '{}'::jsonb else jsonb_build_object('note', p_note) end));
+end $$;
 
 -- Helpers for the functions above. Nobody needs to call them from outside.
 revoke execute on function public.gloss_id(text), public.gloss_squash(text), public.gloss_source_key(text, text, text)
   from public, anon, authenticated;
 
 revoke execute on function public.capture(text, jsonb) from public;
-revoke execute on function public.quick_capture(text, text, text, text, text) from public;
+revoke execute on function public.quick_capture(text, text, text, text, text, text) from public;
 grant execute on function public.capture(text, jsonb) to anon, authenticated;
-grant execute on function public.quick_capture(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.quick_capture(text, text, text, text, text, text) to anon, authenticated;
+
+notify pgrst, 'reload schema';
