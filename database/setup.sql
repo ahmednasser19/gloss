@@ -35,6 +35,11 @@ create table if not exists public.highlights (
   primary key (user_id, id)
 );
 
+-- Added later, so they also reach a database that already exists.
+alter table public.sources add column if not exists collections text[] not null default '{}';
+-- Where the highlights of a merged source went. New ones for the old name follow them.
+alter table public.sources add column if not exists merged_into uuid;
+
 -- Codes that let the extension and iPhone shortcut add highlights without your password.
 -- Only a fingerprint of each code is stored.
 create table if not exists public.capture_codes (
@@ -42,6 +47,24 @@ create table if not exists public.capture_codes (
   code_hash  text primary key,
   label      text not null default '',
   created_at timestamptz not null default now()
+);
+
+-- Devices that want a daily reminder. endpoint is the address their browser gave for it.
+create table if not exists public.reminders (
+  endpoint   text primary key check (endpoint like 'https://%'),
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  at_minute  int  not null check (at_minute between 0 and 1439), -- minutes after midnight
+  time_zone  text not null,
+  last_sent  date,
+  created_at timestamptz not null default now()
+);
+create index if not exists reminders_user on public.reminders (user_id);
+
+-- The one key pair that signs reminders. Only the server function can read it.
+create table if not exists public.push_keys (
+  id          boolean primary key default true check (id),
+  public_key  text  not null,
+  private_key jsonb not null
 );
 
 create index if not exists sources_sync    on public.sources    (user_id, synced_at, id);
@@ -65,14 +88,22 @@ create trigger gloss_stamp before insert or update on public.highlights for each
 alter table public.sources       enable row level security;
 alter table public.highlights    enable row level security;
 alter table public.capture_codes enable row level security;
+alter table public.reminders     enable row level security;
+alter table public.push_keys     enable row level security; -- and no policy: nobody signed in may read it
 drop policy if exists own on public.sources;
 drop policy if exists own on public.highlights;
 drop policy if exists own on public.capture_codes;
+drop policy if exists own on public.reminders;
 create policy own on public.sources       for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy own on public.highlights    for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy own on public.capture_codes for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
-revoke all on public.sources, public.highlights, public.capture_codes from anon;
-grant select, insert, update, delete on public.sources, public.highlights, public.capture_codes to authenticated;
+create policy own on public.reminders     for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.sources, public.highlights, public.capture_codes, public.reminders from anon;
+revoke all on public.push_keys from anon, authenticated;
+grant select, insert, update, delete on public.sources, public.highlights, public.capture_codes, public.reminders to authenticated;
+grant select, insert on public.push_keys to service_role;
+grant select, update, delete on public.reminders to service_role;
+grant select on public.highlights to service_role;
 
 -- Stable ids, so importing the same thing twice never makes duplicates.
 -- app/src/lib/ids.ts computes the same values. Keep both the same.
@@ -91,7 +122,9 @@ language plpgsql immutable set search_path = '' as $$
 declare u text := btrim(coalesce(url, ''));
 begin
   if kind = 'book' then
-    return 'book:' || public.gloss_squash(lower(regexp_replace(title, '\([^)]*\)', ' ', 'g')));
+    -- Leaves out words in brackets, such as an edition, but keeps a volume number.
+    return 'book:' || public.gloss_squash(regexp_replace(lower(title),
+      '\((?![^)]*(?:vol|volume|book|part|#)[. ]*[0-9])(?! *[0-9]{1,3} *\))[^)]*\)', ' ', 'g'));
   end if;
   if u = '' then return 'title:' || lower(public.gloss_squash(title)); end if;
   u := regexp_replace(u, '#.*$', '');
@@ -109,7 +142,7 @@ end $$;
 create or replace function public.capture(p_code text, p_items jsonb) returns int
 language plpgsql security definer set search_path = '' as $$
 declare
-  uid uuid; it jsonb; s jsonb; sid uuid; hid uuid; n int := 0;
+  uid uuid; it jsonb; s jsonb; sid uuid; hid uuid; target uuid; n int := 0;
   ms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
   k text; ttl text; link text; pic text; body text; nt text; col text; live boolean; at bigint; tg text[];
 begin
@@ -152,8 +185,11 @@ begin
             cover  = coalesce(nullif(x.cover, ''), excluded.cover)
         where (x.deleted and live) or (x.cover = '' and excluded.cover <> '');
 
+      -- hid still comes from the old name, so nothing is saved twice after merging.
+      select coalesce(x.merged_into, sid) into target from public.sources x where x.user_id = uid and x.id = sid;
+
       insert into public.highlights as h (user_id, id, source_id, text, note, color, tags, location, created_at, updated_at)
-      values (uid, hid, sid, body, nt, col, tg, left(coalesce(it->>'location', ''), 100), at, ms)
+      values (uid, hid, target, body, nt, col, tg, left(coalesce(it->>'location', ''), 100), at, ms)
       on conflict (user_id, id) do update
         set updated_at = greatest(ms, h.updated_at + 1),
             deleted = case when live then false else h.deleted end,
@@ -239,6 +275,21 @@ begin
     -- only when there is a note, so saving a passage again keeps the note it already has
     || case when coalesce(p_note, '') = '' then '{}'::jsonb else jsonb_build_object('note', p_note) end));
 end $$;
+
+-- The devices whose reminder time came within the last hour, each once a day, and only when there is
+-- something to review. Called by the server function.
+create or replace function public.claim_reminders() returns table (endpoint text)
+language sql set search_path = '' as $$
+  update public.reminders r set last_sent = (now() at time zone r.time_zone)::date
+   where r.last_sent is distinct from (now() at time zone r.time_zone)::date
+     and extract(epoch from (now() at time zone r.time_zone)::time) / 60 - r.at_minute between 0 and 60
+     and exists (select 1 from public.highlights h
+                  where h.user_id = r.user_id and not h.deleted
+                    and h.review_at between 0 and extract(epoch from now()) * 1000)
+  returning r.endpoint
+$$;
+revoke execute on function public.claim_reminders() from public, anon, authenticated;
+grant execute on function public.claim_reminders() to service_role;
 
 -- Helpers for the functions above. Nobody needs to call them from outside.
 revoke execute on function public.gloss_id(text), public.gloss_squash(text), public.gloss_source_key(text, text, text)

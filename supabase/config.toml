@@ -1,0 +1,5 @@
+project_id = "gloss"
+
+# The function checks the sign-in itself, because the reminder timer has none.
+[functions.gloss]
+verify_jwt = false

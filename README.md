@@ -3,8 +3,9 @@
 A private home for everything you highlight. Gloss collects passages and notes from Kindle, Medium, any website and PDFs, and keeps them in sync on iPhone, iPad, Mac and PC.
 
 - **Capture:** a Chrome and Edge extension, a Kindle notebook import, and an iPhone Share menu shortcut
-- **Organise:** notes, colours, tags, favourites and fast search
-- **Remember:** a short daily review of your highlights
+- **Organise:** notes, colours, tags, favourites, collections and fast search
+- **Remember:** a short daily review of your highlights, with a reminder on your phone
+- **Use:** share a highlight as a picture, or ask questions about everything you saved
 - **Own your data:** works offline, syncs through your own Supabase project, and exports to Markdown or a backup file
 
 Built with TypeScript, React, TanStack Router, Store and Query, Tailwind CSS, Vite, Biome and Supabase.
@@ -17,7 +18,8 @@ About 15 minutes, once. Do steps 1 to 4 on the PC or the MacBook.
 | --- | --- |
 | `app` | The app, made with React and TypeScript. |
 | `extension` | The browser extension. You load this folder into Chrome or Edge. |
-| `database` | One file that creates your private database. |
+| `database` | `setup.sql` creates your private database. `reminders.sql` starts the reminder timer. |
+| `supabase` | The server function: article pictures, reminders and questions. |
 
 ## Working on the app
 
@@ -56,6 +58,8 @@ In the `extension` folder, `npm install` (once) and `npm run build` create `exte
 ## Security
 
 - Every row in the database belongs to one account, and only that account can read it.
+- The server function answers only when you are signed in. Its reminder timer needs no sign-in, but can only send reminders that are due.
+- Reminders contain no text from your library. Questions send your highlights to Anthropic, only when you press **Ask**.
 - Scripts in web pages cannot read the extension's connection code or your other highlights.
 - `app/vercel.json` tells browsers to run only the app's own scripts and to talk only to your Supabase project. If you change the address in `app/src/config.ts`, change it there too. A test checks that they match.
 
@@ -98,6 +102,16 @@ Then:
 ## 5. Save from iPhone and iPad
 
 In Gloss, open **Settings > Set up the shortcut** and follow the steps. After that you can select text in an app, tap Share, and choose **Save to Gloss**. Medium shares a highlight as a picture, so the shortcut reads the passage, author and title from it. Other apps usually share only the text: type the article’s name when asked, or leave it empty to save to “Quick notes”.
+
+## 6. Pictures, reminders and questions (optional)
+
+These need the server function in `supabase/functions/gloss`.
+
+1. Put it online: `npx supabase functions deploy gloss --project-ref <your project>`.
+2. **Reminders:** put your project’s address in `database/reminders.sql` and run it in the SQL Editor. Then turn the reminder on in **Settings** on each device.
+3. **Questions:** create a key at https://platform.claude.com and save it in Supabase under **Edge Functions > Secrets** as `ANTHROPIC_API_KEY`. Each question costs a little, so set a monthly spend limit there too. Never put this key in the app.
+
+Article pictures need nothing more. Medium only shares pictures of a writer’s or publication’s latest articles.
 
 ## Bring in older highlights (Settings > Import)
 
