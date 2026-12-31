@@ -6,18 +6,36 @@ export interface SaveReply {
 }
 type Capture = (fields: Record<string, string>) => Promise<SaveReply>;
 
-const text = (value: unknown) => (typeof value === 'string' ? value : '');
+type FindTitle = (address: string) => Promise<string>;
 
-export async function saveFromPhone(body: Record<string, unknown>, capture: Capture) {
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+const linkIn = (words: string) => words.match(/https?:\/\/\S+/i)?.[0] ?? '';
+
+export async function saveFromPhone(
+  body: Record<string, unknown>,
+  capture: Capture,
+  findTitle: FindTitle,
+) {
   const code = text(body.code).trim();
   if (!code) return 'Not saved: the code is missing. Copy it in Gloss, under Settings.';
+
+  // The shortcut asks for a name or a link when an app shares only text.
+  const answer = text(body.title).trim();
+  const link = text(body.link) || linkIn(answer);
+  const pictureText = text(body.pictureText);
+  let title = linkIn(answer) ? '' : answer;
+  if (linkIn(link) && !title && !pictureText) {
+    // Saving nothing checks the code, so strangers cannot make the server open pages.
+    const { isOk: isKnown } = await capture({ p_code: code });
+    if (isKnown) title = await findTitle(linkIn(link));
+  }
 
   const { data, isOk } = await capture({
     p_code: code,
     p_text: text(body.text),
-    p_url: text(body.link),
-    p_title: text(body.title),
-    p_image_text: text(body.pictureText),
+    p_url: link,
+    p_title: title,
+    p_image_text: pictureText,
   });
   if (isOk) return data === 0 ? 'Not saved: select some text first.' : 'Saved ✓';
 

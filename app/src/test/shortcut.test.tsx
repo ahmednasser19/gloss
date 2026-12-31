@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { titleInPage } from '../../../supabase/functions/gloss/picture';
 import { saveFromPhone } from '../../../supabase/functions/gloss/save';
 import { shortcutFile } from '../../scripts/makeShortcut';
 import { CONFIG } from '../config';
@@ -38,13 +39,14 @@ describe('the shortcut file', () => {
 });
 
 describe('saving from the phone', () => {
+  const noTitle = async () => '';
   const answer = (data: unknown, isOk = true) =>
-    saveFromPhone({ code: ' abc\n', text: 'Hi', link: 7 }, async () => ({ data, isOk }));
+    saveFromPhone({ code: ' abc\n', text: 'Hi', link: 7 }, async () => ({ data, isOk }), noTitle);
 
   test('passes everything on, without spaces around the code', async () => {
     const capture = vi.fn(async () => ({ data: 1, isOk: true }));
     const body = { code: ' abc\n', text: 'Hi', link: 7, title: 'Dune', pictureText: 'Words' };
-    expect(await saveFromPhone(body, capture)).toBe('Saved ✓');
+    expect(await saveFromPhone(body, capture, noTitle)).toBe('Saved ✓');
     expect(capture).toHaveBeenCalledWith({
       p_code: 'abc',
       p_text: 'Hi',
@@ -54,13 +56,35 @@ describe('saving from the phone', () => {
     });
   });
 
+  test('looks up the title when a link was pasted as the answer', async () => {
+    const capture = vi.fn(async (_fields: Record<string, string>) => ({ data: 1, isOk: true }));
+    const link = 'https://www.newyorker.com/magazine/a-story';
+    const body = { code: 'abc', text: 'Hi', title: ` ${link} ` };
+    await saveFromPhone(body, capture, async address => (address === link ? 'A Story' : ''));
+    expect(capture.mock.lastCall?.[0]).toMatchObject({ p_url: link, p_title: 'A Story' });
+  });
+
+  test('never opens a page for somebody without a valid code', async () => {
+    const findTitle = vi.fn(noTitle);
+    const refuse = async () => ({ data: { code: '28000' }, isOk: false });
+    const body = { code: 'bad', text: 'Hi', link: 'https://a.test/b' };
+    expect(await saveFromPhone(body, refuse, findTitle)).toMatch(/no longer works/);
+    expect(findTitle).not.toHaveBeenCalled();
+  });
+
+  test('reads the title of a page', () => {
+    const page = `<title>x</title><meta property="og:title" content="Burry&#x27;s Bet &amp; more">`;
+    expect(titleInPage(page)).toBe("Burry's Bet & more");
+    expect(titleInPage('<title data-a="1"> Only this </title>')).toBe('Only this');
+  });
+
   test('says in plain words what went wrong', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await answer(0)).toMatch(/select some text/);
     expect(await answer({ code: '28000' }, false)).toMatch(/no longer works/);
     expect(await answer({ code: '22023' }, false)).toMatch(/only a link/);
     expect(await answer({ code: 'XX000' }, false)).toMatch(/server had a problem/);
-    expect(await saveFromPhone({}, vi.fn())).toMatch(/code is missing/);
+    expect(await saveFromPhone({}, vi.fn(), noTitle)).toMatch(/code is missing/);
   });
 });
 

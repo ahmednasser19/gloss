@@ -1,4 +1,4 @@
-// Finds the main picture of an article.
+// Finds the main picture and the title of an article.
 
 const MAX_BYTES = 1_500_000;
 const MAX_REDIRECTS = 5;
@@ -19,6 +19,12 @@ export async function findPicture(address: string, fetchPage: Fetch = fetch) {
   }
   const page = await read(address);
   return page ? pictureInPage(page.text, page.url) : '';
+}
+
+// Returns '' when the page cannot be read.
+export async function findTitle(address: string, fetchPage: Fetch = fetch) {
+  const page = await readPage(address, fetchPage);
+  return page ? titleInPage(page.text) : '';
 }
 
 // Only ordinary public web addresses, never something inside the server's own network.
@@ -98,10 +104,21 @@ export function pictureInPage(page: string, address: string) {
   return '';
 }
 
+export function titleInPage(page: string) {
+  for (const [tag] of page.matchAll(/<meta\s[^>]*>/gi)) {
+    if (/^og:title$/i.test(attribute(tag, 'property'))) return attribute(tag, 'content');
+  }
+  return decode(page.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '').trim();
+}
+
 function attribute(tag: string, name: string) {
   const match = tag.match(new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i'));
   return decode(match?.[2] ?? match?.[3] ?? '').trim();
 }
 
 const decode = (text: string) =>
-  text.replace(/&(amp|#38|#x26);/gi, '&').replace(/&(quot|#34);/gi, '"');
+  text
+    .replace(/&#(\d{1,6});/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]{1,5});/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
+    .replace(/&quot;/gi, '"')
+    .replace(/&amp;/gi, '&');

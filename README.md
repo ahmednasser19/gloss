@@ -102,7 +102,7 @@ Then:
 
 ## 5. Save from iPhone and iPad
 
-In Gloss, open **Settings > Set up the shortcut**: copy your code, add the shortcut, and paste the code when it asks. After that you can select text in an app, tap Share, and choose **Save to Gloss**. Medium shares a highlight as a picture, so the shortcut reads the passage, author and title from it. Other apps usually share only the text: type the article’s name when asked, or leave it empty to save to “Quick notes”.
+In Gloss, open **Settings > Set up the shortcut**: copy your code, add the shortcut, and paste the code when it asks. After that you can select text in an app, tap Share, and choose **Save to Gloss**. Medium shares a highlight as a picture, so the shortcut reads the passage, author and title from it. Other apps usually share only the text: paste the article’s link when asked (Gloss finds its title and picture), type its name, or leave it empty to save to “Quick notes”.
 
 ### The iPhone shortcut
 

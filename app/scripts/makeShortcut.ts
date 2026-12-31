@@ -84,7 +84,7 @@ const actions = [
   startIf(IF_NO_LINK, HAS_NO_VALUE, resultOf(LINKS, 'URLs')),
   step('ask', {
     UUID: ANSWER,
-    WFAskActionPrompt: 'Which book or article is this from? You can leave it empty.',
+    WFAskActionPrompt: 'Which article or book is this from? Paste its link or type its name.',
     WFInputType: 'Text',
   }),
   step('setvariable', {
