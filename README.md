@@ -9,7 +9,7 @@ A private home for everything you highlight. Save passages from Kindle, Medium, 
 
 Each person runs their own copy. It is free: it fits the free plans of [Supabase](https://supabase.com) and [Vercel](https://vercel.com).
 
-## Set it up (about 15 minutes)
+## Set it up 
 
 You need [Node.js](https://nodejs.org) 24 or newer.
 
