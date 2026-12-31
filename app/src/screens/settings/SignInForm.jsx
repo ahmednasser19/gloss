@@ -1,0 +1,63 @@
+import { useMutation } from '@tanstack/react-query';
+import { countUnsynced } from '../../lib/library.js';
+import { signIn, UnsyncedChangesError } from '../../lib/sync.js';
+import { plural } from '../../lib/text.js';
+import { showToast } from '../../lib/toast.js';
+
+export function SignInForm() {
+  const { mutate, reset, isPending, error } = useMutation({
+    mutationFn: ({ email, password, discardUnsynced }) =>
+      signIn(email, password, { discardUnsynced }),
+    onSuccess: () => showToast('Signed in'),
+  });
+  const wouldDiscard = error instanceof UnsyncedChangesError;
+
+  const submit = event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    mutate({
+      email: data.get('email').trim(),
+      password: data.get('password'),
+      discardUnsynced: wouldDiscard, // the button said so
+    });
+  };
+
+  return (
+    // Typing again takes back the offer to delete anything.
+    <form onSubmit={submit} onChange={reset}>
+      <input
+        className="field"
+        name="email"
+        type="email"
+        required
+        placeholder="Email"
+        aria-label="Email"
+        autoComplete="username"
+      />
+      <input
+        className="field"
+        name="password"
+        type="password"
+        required
+        placeholder="Password"
+        aria-label="Password"
+        autoComplete="current-password"
+      />
+      {error && <p className="err">{errorText(error)}</p>}
+      <button type="submit" className="btn" disabled={isPending}>
+        {isPending ? 'Signing in…' : wouldDiscard ? 'Delete them and sign in' : 'Sign in'}
+      </button>
+    </form>
+  );
+}
+
+function errorText(error) {
+  if (error instanceof UnsyncedChangesError) {
+    const changes = plural(countUnsynced(), 'change');
+    return `This device has ${changes} from another account that never synced. To keep them, sign in to that account first. Pressing the button again deletes them.`;
+  }
+  if (error instanceof TypeError) {
+    return 'Could not reach your project. Check your connection and src/config.js.';
+  }
+  return error.message;
+}

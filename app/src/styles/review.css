@@ -1,0 +1,19 @@
+/* The daily review. */
+.review{max-width:720px;margin-inline:auto;min-height:calc(100dvh - 150px);display:flex;flex-direction:column;gap:24px}
+.bar{display:flex;gap:5px;margin-bottom:auto}
+.bar i{height:8px;flex:1;background:var(--line);border-radius:5px}
+.bar i.on{background:linear-gradient(180deg,#ffffff8c,#fff0 60%),var(--c)}
+
+.card{padding:40px 38px;border-radius:24px}
+.card blockquote{margin:0;font:400 clamp(21px,2.6vw,27px)/1.62 var(--read);white-space:pre-line;overflow-wrap:anywhere}
+.card.long blockquote{font-size:19px}
+.card .link{margin-top:20px}
+.card>p{color:var(--soft);margin:10px 0 24px}
+.card .src{color:var(--soft);margin-top:26px;display:block;text-decoration:none}
+.card .src:hover{text-decoration:underline}
+.card .note{font-size:17px;margin-top:22px}
+
+.answers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:auto}
+.answers button{border-radius:16px;padding:13px 10px;font-weight:600}
+.answers button:hover{background:var(--glass-strong)}
+.answers small{display:block;font-weight:400;color:var(--soft);font-size:14px}

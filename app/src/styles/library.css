@@ -1,0 +1,35 @@
+/* The shelf: each source is a volume, with one flag at its edge per highlight. */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:34px}
+/* The padding leaves room for the shadow and flags, which would otherwise be cut off. */
+.vol{display:block;text-decoration:none;color:var(--ink);content-visibility:auto;contain-intrinsic-size:auto 350px;padding:14px;margin:-14px}
+.vol p{margin-top:13px;font-weight:550;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vol small{color:var(--soft);font-size:14px}
+.vol .origin{display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.cover{position:relative;aspect-ratio:3/4}
+.face{position:absolute;inset:0;z-index:1;border-radius:5px 10px 10px 5px;padding:16px 15px;display:flex;flex-direction:column;overflow:hidden;background:var(--k);color:#fff;box-shadow:inset 7px 0 0 #0000001f,0 8px 14px -8px var(--shadow)}
+.face strong{font:600 18px/1.22 var(--read);display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;padding-inline-start:5px}
+.face span{margin-top:auto;font-size:13.5px;opacity:.85;padding-inline-start:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* the shine; Volume.jsx moves --shine with the pointer */
+.face::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px 0 #ffffff73,inset 0 0 0 1px #ffffff1f;background:linear-gradient(115deg,#ffffff4d,#ffffff14 32%,#fff0 33%) no-repeat;background-size:calc(100% + 80px) 100%;background-position:calc(var(--shine,0px) - 40px) 0}
+
+/* articles and notes: a sheet of paper, with the article's picture on top */
+.sheet .face{background:var(--bg);color:var(--ink);border-radius:10px;box-shadow:inset 0 0 0 1px var(--line),0 8px 14px -8px var(--shadow)}
+.sheet .face strong{font-size:17px}
+.sheet .face strong,.sheet .face span{padding-inline-start:0}
+.sheet .face img{inset:0 0 auto;height:44%}
+.sheet .face:has(img){padding-top:calc(58.7% + 12px)}
+.sheet .face:has(img) strong{font-size:16px;-webkit-line-clamp:4}
+
+.flags i{position:absolute;right:-9px;width:26px;height:7px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#ffffff80,#fff0 60%),var(--c)}
+
+/* the header of one source */
+.head{display:flex;gap:26px;align-items:end;margin-bottom:36px}
+.head .cover{width:112px;flex:none}
+.head .face{padding:10px}
+.head .face strong{font-size:12px}
+.head .face span{display:none}
+.head .sheet .face img{height:100%}
+.head p{color:var(--soft);margin-top:8px}
+.head .links{display:flex;gap:4px 18px;margin-top:14px;flex-wrap:wrap}

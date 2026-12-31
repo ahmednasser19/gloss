@@ -1,0 +1,14 @@
+/* Dialogs and the message at the bottom. */
+dialog{border:1px solid var(--rim);border-radius:22px;padding:24px;width:min(560px,calc(100vw - 24px));background:linear-gradient(160deg,var(--edge),transparent 40%),var(--glass-strong);color:var(--ink);box-shadow:inset 0 1px 0 var(--edge),0 30px 80px #0006;-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5)}
+dialog::backdrop{background:#0c0e1652;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+dialog form{display:grid;gap:12px}
+dialog label{display:grid;gap:5px;font-weight:550;font-size:14.5px}
+dialog textarea[name=text]{font-family:var(--read);font-size:17px;min-height:120px}
+dialog textarea.short{min-height:60px}
+dialog summary{cursor:pointer;color:var(--soft)}
+dialog details label{margin-top:12px}
+dialog .end{margin-inline-start:auto;justify-content:flex-end;margin-top:4px}
+
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,24px) scale(.95);background:linear-gradient(180deg,#ffffff24,#fff0),var(--ink);color:var(--bg);border-radius:14px;padding:11px 16px;opacity:0;pointer-events:none;box-shadow:0 12px 34px -10px #0007;display:flex;gap:16px;z-index:9;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{font-weight:650;text-decoration:underline}

@@ -1,0 +1,33 @@
+const PATHS = {
+  shelf: 'M4 4h4v16H4zM8 6h4v14H8zM12.6 6.4l3.8-1 3.6 13.7-3.8 1z',
+  review: 'M4 7h12v13H4zM8 7V4h12v13h-4',
+  all: 'M4 6h16M4 12h16M4 18h10',
+  star: 'M12 4l2.4 5.1 5.6.7-4.1 3.8 1.1 5.5L12 16.4 7 19.1l1.1-5.5L4 9.8l5.6-.7z',
+  plus: 'M12 5v14M5 12h14',
+  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20',
+  back: 'M14 6l-6 6 6 6',
+  copy: 'M9 9h10v11H9zM5 15V4h10',
+  note: 'M4 20l1-4L16 5l3 3L8 19z',
+  trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  tag: 'M4 4h8l8 8-8 8-8-8zM8 8h.01',
+};
+
+export function Icon({ name }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+export function Logo() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="13" y="5" width="9" height="3" rx="1" fill="#ffd83d" />
+      <rect x="13" y="10.5" width="9" height="3" rx="1" fill="#ff8db8" />
+      <rect x="13" y="16" width="9" height="3" rx="1" fill="#6fbcff" />
+      <rect x="3" y="2" width="15" height="20" rx="2" fill="var(--act)" />
+    </svg>
+  );
+}
