@@ -7,7 +7,7 @@ A private home for everything you highlight. Gloss collects passages and notes f
 - **Remember:** a short daily review of your highlights
 - **Own your data:** works offline, syncs through your own Supabase project, and exports to Markdown or a backup file
 
-Built with React, TanStack Router, Store and Query, Tailwind CSS, Vite, Biome and Supabase.
+Built with TypeScript, React, TanStack Router, Store and Query, Tailwind CSS, Vite, Biome and Supabase.
 
 # Setup
 
@@ -15,7 +15,7 @@ About 15 minutes, once. Do steps 1 to 4 on the PC or the MacBook.
 
 | Folder | What it is |
 | --- | --- |
-| `app` | The app, made with React. |
+| `app` | The app, made with React and TypeScript. |
 | `extension` | The browser extension. You load this folder into Chrome or Edge. |
 | `database` | One file that creates your private database. |
 
@@ -29,9 +29,9 @@ You need Node.js. In the `app` folder:
 | `npm run dev` | Opens the app at http://localhost:8321 and updates it as you edit |
 | `npm test` | Runs the tests |
 | `npm run format` | Checks and tidies the code with Biome |
-| `npm run build` | Creates `app/dist`, the finished app |
+| `npm run build` | Checks the types and creates `app/dist`, the finished app |
 
-The app uses React with TanStack Router (addresses), Store (shared state) and Query (connection codes). It is styled with Tailwind CSS: the classes are in the components, and lists used more than once are in `components/classes.js`.
+The app uses React with TanStack Router (addresses), Store (shared state) and Query (connection codes). It is styled with Tailwind CSS: the classes are in the components, and lists used more than once are in `components/classes.ts`.
 
 | Folder in `app/src` | What it holds |
 | --- | --- |
@@ -42,7 +42,22 @@ The app uses React with TanStack Router (addresses), Store (shared state) and Qu
 | `styles` | The Tailwind setup: `colors.css` holds the colours, `theme.css` the fonts and slide animations, `utilities.css` our own classes such as `glass` |
 | `test` | The tests |
 
-The extension in `extension` is plain JavaScript with no build step. `extension/page` finds text on a page and reads its title and picture.
+## Working on the extension
+
+In the `extension` folder, `npm install` (once) and `npm run build` create `extension/build`, which the browser loads. `npm test` and `npm run format` work as in the app. After a build, press the reload arrow on the browser's extensions page.
+
+| Folder in `extension/src` | What it holds |
+| --- | --- |
+| `background` | Keeps the highlights, sends them, and decides what a page may ask for |
+| `content` | Runs in web pages: the small bar, the marks, and finding text again |
+| `kindle` | Reads your Kindle notebook |
+| `popup.ts` | The window behind the toolbar icon |
+
+## Security
+
+- Every row in the database belongs to one account, and only that account can read it.
+- Scripts in web pages cannot read the extension's connection code or your other highlights.
+- `app/vercel.json` tells browsers to run only the app's own scripts and to talk only to your Supabase project. If you change the address in `app/src/config.ts`, change it there too. A test checks that they match.
 
 ## 1. Create your database
 
@@ -54,7 +69,7 @@ The extension in `extension` is plain JavaScript with no build step. `extension/
 ## 2. Put the app online
 
 1. In Supabase, copy the **Project URL** and the **publishable key** (called **anon** in older projects). Never use the secret key.
-2. Open `app/src/config.js` in a text editor, paste both between the quotes, and save.
+2. Open `app/src/config.ts` in a text editor, paste both between the quotes, and save.
 3. In the `app` folder, run `npx vercel login` once, then `npx vercel --prod`. You get a web address.
 
 To update the app later, run `npx vercel --prod` again. On Netlify, run `npm run build` and drag `app/dist` onto your project.
@@ -69,7 +84,7 @@ Open your web address and sign in under **Settings**.
 
 ## 4. Add the extension (Chrome or Edge, on each computer)
 
-1. Move the `extension` folder somewhere permanent. The browser reads it from there.
+1. In the `extension` folder, run `npm install` and `npm run build`. Keep the folder where it is: the browser reads it from there, and moving it starts a new, empty extension.
 2. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
 3. Press **Load unpacked** and choose the `extension` folder.
 4. In Gloss, open **Settings > Create extension code**, copy the code, and paste it into the extension.
