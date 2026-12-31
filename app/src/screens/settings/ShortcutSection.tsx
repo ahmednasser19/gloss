@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '../../components/Button';
-import { quietButton, textLink } from '../../components/classes';
+import { primaryButton, textLink } from '../../components/classes';
 import { CONFIG } from '../../config';
 import { useAccountEmail } from '../../hooks/useAccount';
 import { useConnectionCodes, useCreateCode, useDeleteCode } from '../../hooks/useConnectionCodes';
@@ -15,7 +15,7 @@ export function ShortcutSection() {
   const { data: code, mutate: createCode, isPending } = useCreateCode();
   return (
     <Section title="iPhone and iPad">
-      <SectionText>Select text in any app, tap Share, and save it here.</SectionText>
+      <SectionText>Save passages from your reading apps with the Share button.</SectionText>
       {!code && (
         <ButtonRow>
           <Button disabled={!email || isPending} onClick={() => createCode(LABEL)}>
@@ -34,15 +34,18 @@ export function ShortcutSection() {
 function ShortcutSteps({ code }: { code: string }) {
   return (
     <ol className="mt-4 grid gap-4">
-      <Step number={1} text="Copy your code. It is shown only this once.">
-        <Button onClick={() => copyText(code, 'Code copied')}>Copy my code</Button>
-      </Step>
-      <Step number={2} text="Add the shortcut, and paste the code when it asks.">
-        <a className={quietButton} href={CONFIG.shortcut} target="_blank" rel="noopener">
-          Add the shortcut
+      <Step number={1} text="Tap the button, then paste when it asks for your code.">
+        <a
+          className={primaryButton}
+          href={CONFIG.shortcut}
+          target="_blank"
+          rel="noopener"
+          onClick={() => copyText(code, 'Code copied')}
+        >
+          Copy code and add shortcut
         </a>
       </Step>
-      <Step number={3} text="Try it: select text in any app, tap Share, then Save to Gloss.">
+      <Step number={2} text="Try it: copy a passage, share the article, and choose Save to Gloss.">
         <FirstSave />
       </Step>
     </ol>

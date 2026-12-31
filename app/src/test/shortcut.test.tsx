@@ -195,9 +195,10 @@ describe('setting it up', () => {
     CONFIG.shortcut = link;
     const { user } = openApp('/settings');
     await user.click(await screen.findByRole('button', { name: 'Set up the shortcut' }));
-    await user.click(await screen.findByRole('button', { name: 'Copy my code' }));
+    const add = await screen.findByRole('link', { name: 'Copy code and add shortcut' });
+    await user.click(add);
     expect(await navigator.clipboard.readText()).toMatch(/^[0-9a-f]{48}$/);
-    expect(screen.getByRole('link', { name: 'Add the shortcut' }).getAttribute('href')).toBe(link);
+    expect(add.getAttribute('href')).toBe(link);
     expect(screen.getByText('Waiting for your first save…')).toBeTruthy();
 
     codes = codes.map(code => ({ ...code, last_used_at: new Date().toISOString() }));

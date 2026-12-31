@@ -102,7 +102,7 @@ Then:
 
 ## 5. Save from iPhone and iPad
 
-In Gloss, open **Settings > Set up the shortcut**: copy your code, add the shortcut, and paste the code when it asks. Then, in your reading apps:
+In Gloss, open **Settings > Set up the shortcut**: tap **Copy code and add shortcut**, and paste when it asks for your code. Then, in your reading apps:
 
 - **New Yorker, Substack, Reddit and most others:** copy the passage, share the article, and choose **Save to Gloss**. It asks which passage, with the copied text filled in. Gloss finds the title and picture.
 - **Medium:** highlight, share it as a picture, and choose **Save to Gloss**. The shortcut reads the passage, author and title from the picture.
@@ -116,10 +116,10 @@ You can also share only a selected passage. It then asks for the article’s lin
 This is needed once, and again only when the shortcut changes. `app/scripts/makeShortcut.ts` describes the shortcut, and `npm run shortcut` writes it to `app/public`. It holds no code: each device asks for its own.
 
 1. Put the server function (step 6) and the app online.
-2. On a Mac that is signed in to iCloud, run this in Terminal, with your own web address:
+2. On a Mac that is signed in to iCloud, run this in Terminal, with your own web address (`GLOSS=https://… sh` for another one):
 
    ```sh
-   cd ~/Downloads && curl -fO https://gloss-eight-taupe.vercel.app/save-to-gloss.shortcut && plutil -convert binary1 save-to-gloss.shortcut && shortcuts sign --mode anyone --input save-to-gloss.shortcut --output "Save to Gloss.shortcut" && open "Save to Gloss.shortcut"
+   curl -fsS https://gloss-eight-taupe.vercel.app/sign-shortcut.sh | sh
    ```
 
 3. Add it **without** typing a code. Then share it from the Shortcuts app with **Copy iCloud Link**.
