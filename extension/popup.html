@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Gloss</title><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191b22);--ink:light-dark(#20232e,#e8e9ef);--soft:light-dark(#646978,#9a9fae);--side:light-dark(#f4f5f8,#262933);--act:light-dark(#2c3fa8,#a9b6ff);--on:light-dark(#fff,#161a33)}
+*{box-sizing:border-box}body{margin:0;width:340px;padding:18px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+h1{font:600 19px/1.2 Georgia,serif;margin:0 0 4px}p{margin:0;color:var(--soft)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;border-radius:9px;background:var(--side);padding:9px 13px}
+.go{background:var(--act);color:var(--on);font-weight:600}input{width:100%;border:1px solid #8886;background:none;border-radius:9px;padding:9px 11px;margin:12px 0 8px}
+#marks{max-height:230px;overflow:auto;margin:12px -8px 0}#marks button{display:block;width:100%;text-align:start;background:none;border-radius:7px;padding:7px 8px;font:15px/1.45 Georgia,serif}
+#marks button:hover{background:var(--side)}#marks button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;border-inline-start:4px solid var(--c);padding-inline-start:9px}
+.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.err{color:light-dark(#b3261e,#ff9c94)}label{display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--soft)}label input{width:auto;margin:0}
+footer{display:flex;justify-content:space-between;margin-top:14px;color:var(--soft);font-size:14px}footer button{background:none;padding:0;color:var(--soft);text-decoration:underline}[hidden]{display:none!important}
+</style></head><body>
+<h1>Gloss</h1><p id="status"></p>
+<form id="connect" hidden><input id="code" placeholder="Paste your extension code" aria-label="Extension code" autocomplete="off"><button class="go">Connect</button><p id="bad" class="err" hidden></p></form>
+<div id="marks"></div>
+<div class="row"><button id="kindle">Import Kindle highlights</button></div>
+<label id="pausebox" hidden><input type="checkbox" id="pause"><span></span></label>
+<footer><span id="queue"></span><button id="off" hidden>Disconnect</button></footer>
+<script src="popup.js"></script></body></html>
