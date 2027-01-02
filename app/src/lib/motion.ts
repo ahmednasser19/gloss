@@ -2,7 +2,17 @@ import { Store } from '@tanstack/react-store';
 
 // How screens move when you navigate. The animations themselves are in styles/theme.css.
 
-const TAB_ORDER = ['/', '/year', '/review', '/all', '/favourites', '/tag', '/source', '/settings'];
+const TAB_ORDER = [
+  '/',
+  '/year',
+  '/review',
+  '/add',
+  '/all',
+  '/favourites',
+  '/tag',
+  '/source',
+  '/settings',
+];
 const section = (path: string) => `/${path.split('/')[1]}`;
 
 export const prefersLessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

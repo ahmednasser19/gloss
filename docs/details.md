@@ -14,6 +14,7 @@ To set it up, see the [README](../README.md).
 - An extension code can only add, change or delete highlights. It cannot read your library. Disconnect one at any time in Settings.
 - Keyboard: `n` add, `/` search, `→` next and `←` back in Review.
 - Kindle books on another Amazon store: open that store’s notebook page, for example `lesen.amazon.de/notebook`.
+- Kindle syncs from Chrome or Edge on a computer, once a day while the browser is open. The first time, press **Add & Sync > Sync now**. If Amazon signs you out, the extension's window says so.
 - PDFs in the browser: select text, right-click, **Save to Gloss**.
 - The Kindle app on iPhone: share a quote as text, not as a picture.
 
@@ -65,7 +66,7 @@ In the `extension` folder, `npm install` (once) and `npm run build` create `exte
 | --- | --- |
 | `background` | Keeps the highlights, sends them, and decides what a page may ask for |
 | `content` | Runs in web pages: the small bar, the marks, and finding text again |
-| `kindle` | Reads your Kindle notebook |
+| `kindle` | Reads your Kindle notebook: by hand in its own page, and daily in an invisible one |
 | `popup.ts` | The window behind the toolbar icon |
 
 ## The iPhone shortcut

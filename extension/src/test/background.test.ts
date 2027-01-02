@@ -84,3 +84,37 @@ test('two tabs marking the same page keep both marks', async () => {
   await Promise.all(['one', 'two'].map(text => ask('mark', { page, mark: mark(text) }, sender)));
   expect(data.pages?.[page].map(saved => saved.text)).toEqual(['one', 'two']);
 });
+
+test('after one import by hand, the Kindle notebook is read once a day', async () => {
+  const { ask, data, ring, createDocument } = await startBackground({ conn });
+  ring('kindle');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  expect(createDocument).not.toHaveBeenCalled();
+
+  await ask('kindleDone', { error: '' }, onSite('https://lesen.amazon.de'));
+  ring('kindle');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  expect(createDocument).not.toHaveBeenCalled(); // already done today
+
+  if (data.kindleSync) data.kindleSync.triedAt -= 25 * 60 * 60 * 1000;
+  ring('kindle');
+  await vi.waitFor(() => expect(createDocument).toHaveBeenCalledTimes(1));
+  expect(createDocument).toHaveBeenCalledWith(
+    expect.objectContaining({ url: 'kindleDaily.html?site=https%3A%2F%2Flesen.amazon.de' }),
+  );
+
+  const daily = { url: 'chrome-extension://gloss/kindleDaily.html?site=x' };
+  expect(await ask('kindleDates', {}, daily)).toEqual({});
+  await ask('kindleDone', { error: 'Sign in again' }, daily);
+  expect(data.kindleSync).toMatchObject({
+    site: 'https://lesen.amazon.de',
+    error: 'Sign in again',
+  });
+});
+
+test('other pages cannot say that Kindle was synced', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { ask, data } = await startBackground({ conn });
+  await ask('kindleDone', { error: '' }, onSite('https://evil.example'));
+  expect(data.kindleSync).toBeUndefined();
+});

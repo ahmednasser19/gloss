@@ -53,6 +53,10 @@ export function AddHighlightDialog() {
               className={`${textArea} min-h-30 font-read text-[17px]`}
             />
           </FormField>
+          <p className="hidden text-sm text-soft touch:block">
+            To speak, tap the microphone on the keyboard. To scan a page, tap the empty field twice,
+            then AutoFill and Scan Text.
+          </p>
           <FormField label="Note">
             <textarea name="note" dir="auto" className={`${textArea} min-h-15`} />
           </FormField>

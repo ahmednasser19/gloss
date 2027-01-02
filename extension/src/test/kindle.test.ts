@@ -52,3 +52,9 @@ test('highlights keep their note, colour and location, and hidden ones are count
     expect.objectContaining({ text: 'Fear', note: 'one\ntwo', color: 'blue', location: '12' }),
   ]);
 });
+
+test('outside the Kindle page, requests go to the full address', async () => {
+  answerWith([book('B1', 'Dune')]);
+  await readBooks('https://lesen.amazon.de');
+  expect(requests).toEqual(['https://lesen.amazon.de/notebook']);
+});

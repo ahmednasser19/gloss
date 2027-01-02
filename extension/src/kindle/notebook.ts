@@ -1,6 +1,7 @@
 import type { CapturedItem, Color } from '../types';
 
-// Reads your own Kindle notebook, page by page, from the tab where you are signed in.
+// Reads your own Kindle notebook, page by page, with the sign-in this browser already has.
+// site: the address of the Kindle site. Empty on that site itself.
 
 const MAX_TRIES = 4;
 const PAUSE = 250; // milliseconds between pages, to go easy on Amazon
@@ -20,9 +21,9 @@ const textOf = (parent: ParentNode, selector: string) =>
 const readValue = (parent: ParentNode, selector: string) =>
   parent.querySelector(selector)?.getAttribute('value') ?? '';
 
-async function loadPage(query: string): Promise<Document> {
+async function loadPage(site: string, query: string): Promise<Document> {
   for (let tries = 1; ; tries++) {
-    const response = await fetch(`/notebook${query}`, { credentials: 'include' });
+    const response = await fetch(`${site}/notebook${query}`, { credentials: 'include' });
     if (response.redirected && /signin|\/ap\//.test(response.url)) {
       throw new Error('Amazon asked you to sign in again. Sign in, then try once more.');
     }
@@ -40,13 +41,13 @@ async function loadPage(query: string): Promise<Document> {
   }
 }
 
-export async function readBooks(): Promise<Book[]> {
+export async function readBooks(site = ''): Promise<Book[]> {
   const books = new Map<string, Book>();
   const seen = new Set<string>();
   let token = '';
   do {
     seen.add(token);
-    const page = await loadPage(token ? `?library=list&token=${token}` : '');
+    const page = await loadPage(site, token ? `?library=list&token=${token}` : '');
     for (const element of page.querySelectorAll('.kp-notebook-library-each-book')) {
       books.set(element.id, readBook(element));
     }
@@ -64,7 +65,7 @@ const readBook = (element: Element): Book => ({
 });
 
 // hidden: how many highlights Amazon holds back because the publisher limits copying.
-export async function readHighlights({ asin, title, author, cover }: Book) {
+export async function readHighlights({ asin, title, author, cover }: Book, site = '') {
   const source = { kind: 'book' as const, title, author, cover };
   const items: CapturedItem[] = [];
   const seen = new Set<string>();
@@ -75,6 +76,7 @@ export async function readHighlights({ asin, title, author, cover }: Book) {
     seen.add(token);
     // Amazon's tokens go back exactly as they came.
     const page = await loadPage(
+      site,
       `?asin=${encodeURIComponent(asin)}&contentLimitState=${limitState}&token=${token}`,
     );
     for (const row of page.querySelectorAll('.a-row.a-spacing-base')) {

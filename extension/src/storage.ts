@@ -1,5 +1,12 @@
 import type { CapturedItem, Color, Connection, Mark } from './types';
 
+export interface KindleSync {
+  site: string; // such as https://read.amazon.com
+  triedAt: number;
+  doneAt: number;
+  error: string; // why the last try failed
+}
+
 // Everything the extension remembers. Only the background script and the popup can read it.
 export interface Stored {
   conn?: Connection;
@@ -10,6 +17,7 @@ export interface Stored {
   color: Color;
   paused: string[]; // sites where the bar stays hidden
   kindle: Record<string, string>; // book id: date of its last imported highlight
+  kindleSync?: KindleSync; // missing until the first import by hand
 }
 
 const EMPTY: Stored = {

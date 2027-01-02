@@ -1,7 +1,7 @@
 import { parseConnection } from './connection';
 import { createElement } from './dom';
 import { askBackground, askPage } from './messages';
-import { readStored, writeStored } from './storage';
+import { type KindleSync, readStored, writeStored } from './storage';
 import { COLOR_HEX, type Mark } from './types';
 
 const KINDLE_NOTEBOOK = 'https://read.amazon.com/notebook';
@@ -13,7 +13,7 @@ function find<T extends HTMLElement>(id: string) {
 }
 
 async function draw() {
-  const { conn, queue, refused, error, paused } = await readStored();
+  const { conn, queue, refused, error, paused, kindleSync } = await readStored();
   const problem = conn ? error : '';
   find('connect').hidden = Boolean(conn);
   find('disconnect').hidden = !conn;
@@ -29,7 +29,18 @@ async function draw() {
   ]
     .filter(Boolean)
     .join(', ');
+  drawKindle(conn && kindleSync);
   await drawPage(paused);
+}
+
+function drawKindle(sync?: KindleSync) {
+  find('kindle').textContent = sync ? 'Sync Kindle now' : 'Import Kindle highlights';
+  find('kindle-status').className = sync?.error ? 'error' : '';
+  find('kindle-status').textContent = !sync
+    ? ''
+    : sync.error
+      ? 'Kindle could not sync. Press the button and sign in to Amazon.'
+      : `Kindle syncs every day. Last time: ${new Date(sync.doneAt).toLocaleDateString()}`;
 }
 
 // The part about the page in the current tab.
@@ -59,6 +70,13 @@ function markButton(mark: Mark, tabId: number) {
   return createElement('button', { onclick: jump }, text);
 }
 
+async function openKindle() {
+  const { kindleSync } = await readStored();
+  // The first time, the page explains itself and waits for you.
+  const url = kindleSync ? `${kindleSync.site}/notebook#gloss-sync` : KINDLE_NOTEBOOK;
+  chrome.tabs.create({ url });
+}
+
 find('connect').addEventListener('submit', async event => {
   event.preventDefault();
   const conn = parseConnection(find<HTMLInputElement>('code').value);
@@ -68,7 +86,7 @@ find('connect').addEventListener('submit', async event => {
   await askBackground('retry', {});
   draw();
 });
-find('kindle').addEventListener('click', () => chrome.tabs.create({ url: KINDLE_NOTEBOOK }));
+find('kindle').addEventListener('click', () => openKindle());
 find('disconnect').addEventListener('click', async () => {
   await chrome.storage.local.remove('conn');
   draw();

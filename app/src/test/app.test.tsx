@@ -70,7 +70,8 @@ test('searching finds words in any field and ignores accents', async () => {
 
 test('adding a highlight by hand', async () => {
   const { user } = openApp();
-  await user.click(await screen.findByRole('button', { name: 'Add highlight' }));
+  await user.click(await screen.findByRole('link', { name: 'Add & Sync' }));
+  await user.click(await screen.findByRole('button', { name: /^Add a highlight/ }));
   await user.type(screen.getByLabelText('Passage'), 'A new passage');
   await user.type(screen.getByLabelText('Book or article'), 'My Book');
   await user.click(screen.getByRole('button', { name: 'Add' }));

@@ -18,6 +18,7 @@ export interface Requests {
   setColor: { ask: { color: Color }; answer: null };
   kindleDates: { ask: object; answer: Record<string, string> };
   setKindleDate: { ask: { asin: string; date: string }; answer: null };
+  kindleDone: { ask: { error: string }; answer: { isDaily: boolean } };
   flush: { ask: object; answer: SaveResult };
   retry: { ask: object; answer: SaveResult };
 }

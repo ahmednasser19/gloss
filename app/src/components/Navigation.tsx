@@ -3,7 +3,6 @@ import { useStore } from '@tanstack/react-store';
 import { type MouseEvent, useLayoutEffect, useRef } from 'react';
 import { useAccountEmail } from '../hooks/useAccount';
 import { useLibrary } from '../hooks/useLibrary';
-import { openAddDialog } from '../lib/addDialog';
 import { prefersLessMotion } from '../lib/motion';
 import { remainingIds, reviewStore } from '../lib/review';
 import { type SyncStatus, syncStore } from '../lib/sync';
@@ -40,14 +39,14 @@ export function Navigation() {
         <Logo />
         Gloss
       </Link>
-      <button
-        type="button"
+      <Link
+        to="/add"
+        data-tab
         className={`${ITEM} glossy mb-3 text-on-accent hover:brightness-106 phone:order-3 phone:mb-0 phone:h-10.5 phone:w-12.5 phone:justify-center phone:rounded-2xl`}
-        onClick={openAddDialog}
       >
         <Icon name="plus" className="size-5 phone:size-5.75" />
-        <span className="phone:sr-only">Add highlight</span>
-      </button>
+        <span className="phone:sr-only">Add &amp; Sync</span>
+      </Link>
       <NavLink to="/" icon="shelf" label="Library" place="phone:order-1" />
       <NavLink to="/review" icon="review" label="Review" count={remaining} place="phone:order-2" />
       <NavLink to="/all" icon="all" label="Highlights" place="phone:order-4" />
