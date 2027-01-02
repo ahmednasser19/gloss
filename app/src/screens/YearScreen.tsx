@@ -39,7 +39,7 @@ export function YearScreen() {
             </button>
           ))}
       </PageHeader>
-      <div className="glass arrive grid gap-8 rounded-3xl px-9.5 py-9 phone:px-5.5 phone:py-6.5">
+      <div className="glass arrive grid grid-cols-1 gap-8 rounded-3xl px-9.5 py-9 phone:px-5.5 phone:py-6.5">
         <p className="font-read text-[clamp(23px,3vw,30px)] leading-snug">
           You saved <b className="text-accent">{plural(count, 'highlight')}</b> from{' '}
           <b className="text-accent">{plural(sourceCount, 'source')}</b>
@@ -51,7 +51,7 @@ export function YearScreen() {
           .
         </p>
         <Part title="You highlighted these the most">
-          <ol className="grid gap-1">
+          <ol className="grid grid-cols-1 gap-1">
             {topSources.map(({ source, count: inSource }) => (
               <li key={source.id}>
                 <Link
