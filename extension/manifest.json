@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gloss",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "minimum_chrome_version": "123",
   "description": "Highlight any page, and bring in your Kindle notebook.",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
@@ -10,7 +10,29 @@
     "default_icon": { "16": "icons/16.png", "48": "icons/48.png" }
   },
   "background": { "service_worker": "build/background.js" },
-  "permissions": ["storage", "unlimitedStorage", "contextMenus", "alarms", "activeTab"],
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "contextMenus",
+    "alarms",
+    "activeTab",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "https://read.amazon.com/*",
+    "https://read.amazon.co.uk/*",
+    "https://read.amazon.ca/*",
+    "https://read.amazon.in/*",
+    "https://read.amazon.com.au/*",
+    "https://read.amazon.co.jp/*",
+    "https://lesen.amazon.de/*",
+    "https://lire.amazon.fr/*",
+    "https://leer.amazon.es/*",
+    "https://leggi.amazon.it/*",
+    "https://lezen.amazon.nl/*",
+    "https://ler.amazon.com.br/*",
+    "https://leer.amazon.com.mx/*"
+  ],
   "commands": {
     "highlight": {
       "suggested_key": { "default": "Alt+H" },

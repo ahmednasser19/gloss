@@ -78,7 +78,7 @@ No Mac? Leave the link empty, and Settings shows how to build the shortcut by ha
 | From | How |
 | --- | --- |
 | Any website | Select text and pick a colour, or press Alt+H |
-| Kindle | In the extension: **Import Kindle highlights** |
+| Kindle | On your computer: **Add & Sync > Sync now**. After the first time, it syncs every day while the browser is open |
 | Medium app | Share a highlight, then **Save to Gloss** |
 | Substack, Reddit, New Yorker and other apps | Copy the passage, share the article, then **Save to Gloss** |
 | Older highlights | **Settings > Import**: Kindle, Medium and Readwise files |

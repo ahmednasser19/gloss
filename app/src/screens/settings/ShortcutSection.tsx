@@ -8,17 +8,17 @@ import { copyText } from '../../lib/toast';
 import { ManualShortcutSteps } from './ManualShortcutSteps';
 import { ButtonRow, Section, SectionText } from './Section';
 
-const LABEL = 'iPhone and iPad shortcut';
+export const SHORTCUT_LABEL = 'iPhone and iPad shortcut';
 
 export function ShortcutSection() {
   const email = useAccountEmail();
   const { data: code, mutate: createCode, isPending } = useCreateCode();
   return (
-    <Section title="iPhone and iPad">
+    <Section id="shortcut" title="iPhone and iPad">
       <SectionText>Save passages from your reading apps with the Share button.</SectionText>
       {!code && (
         <ButtonRow>
-          <Button disabled={!email || isPending} onClick={() => createCode(LABEL)}>
+          <Button disabled={!email || isPending} onClick={() => createCode(SHORTCUT_LABEL)}>
             Set up the shortcut
           </Button>
         </ButtonRow>
@@ -69,7 +69,7 @@ function Step({ number, text, children }: { number: number; text: string; childr
 // Looks again every few seconds, until something arrives with the new code.
 function FirstSave() {
   const { data: connections = [] } = useConnectionCodes({ isWaiting: true });
-  const newest = connections.find(connection => connection.label === LABEL);
+  const newest = connections.find(connection => connection.label === SHORTCUT_LABEL);
   return (
     <p role="status" className={newest?.last_used_at ? 'font-semibold text-accent' : 'text-soft'}>
       {newest?.last_used_at ? 'It works ✓' : 'Waiting for your first save…'}

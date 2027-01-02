@@ -1,4 +1,5 @@
 import { askPage } from '../messages';
+import { checkKindleHourly } from './kindle';
 import { retryRefused, saveItems, sendQueue } from './queue';
 import { listenToRequests } from './requests';
 
@@ -6,7 +7,10 @@ import { listenToRequests } from './requests';
 chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 
 listenToRequests();
-chrome.alarms.onAlarm.addListener(() => void sendQueue());
+checkKindleHourly();
+chrome.alarms.onAlarm.addListener(({ name }) => {
+  if (name === 'retry') sendQueue();
+});
 chrome.runtime.onStartup.addListener(() => void sendQueue());
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: 'save', title: 'Save to Gloss', contexts: ['selection'] });

@@ -5,14 +5,16 @@ import { extensionCode } from '../../lib/supabase';
 import { CopyRow } from './CopyRow';
 import { ButtonRow, Section, SectionText } from './Section';
 
+export const EXTENSION_LABEL = 'Browser extension';
+
 export function ExtensionSection() {
   const email = useAccountEmail();
   const { data: code, mutate: createCode, isPending } = useCreateCode();
   return (
-    <Section title="Browser extension">
+    <Section id="extension" title="Browser extension">
       <SectionText>
-        Saves highlights from any website and Medium, and brings in your Kindle notebook. Create a
-        code, then paste it into the extension.
+        Saves highlights from any website and Medium, and syncs your Kindle notebook every day.
+        Create a code, then paste it into the extension.
       </SectionText>
       {code ? (
         <CopyRow
@@ -21,7 +23,7 @@ export function ExtensionSection() {
         />
       ) : (
         <ButtonRow>
-          <Button disabled={!email || isPending} onClick={() => createCode('Browser extension')}>
+          <Button disabled={!email || isPending} onClick={() => createCode(EXTENSION_LABEL)}>
             Create extension code
           </Button>
         </ButtonRow>

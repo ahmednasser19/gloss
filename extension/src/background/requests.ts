@@ -1,6 +1,7 @@
 import type { PageState, Requests, RequestType } from '../messages';
 import { changeStored, readSettled } from '../storage';
 import { COLORS, type Mark } from '../types';
+import { finishKindleSync } from './kindle';
 import { retryRefused, saveItems, sendQueue } from './queue';
 
 type Sender = chrome.runtime.MessageSender;
@@ -24,8 +25,11 @@ function assertOwnPage(page: string, sender: Sender) {
 function assertPopup(sender: Sender) {
   if (sender.tab) throw new Error('Only the popup may do this.');
 }
+const isKindlePage = (sender: Sender) => KINDLE_SITES?.includes(sender.origin ?? '') ?? false;
+const isDailyPage = ({ tab, url }: Sender) =>
+  !tab && url?.startsWith(chrome.runtime.getURL('kindleDaily.html'));
 function assertKindle(sender: Sender) {
-  if (!KINDLE_SITES?.includes(sender.origin ?? ''))
+  if (!isKindlePage(sender) && !isDailyPage(sender))
     throw new Error('Only the Kindle page may do this.');
 }
 
@@ -74,6 +78,12 @@ const handlers: Handlers = {
     assertKindle(sender);
     await changeStored(({ kindle }) => ({ kindle: { ...kindle, [asin]: date } }));
     return null;
+  },
+
+  kindleDone: async ({ error }, sender) => {
+    assertKindle(sender);
+    await finishKindleSync(error, isKindlePage(sender) ? sender.origin : undefined);
+    return { isDaily: Boolean((await readSettled()).conn) };
   },
 
   flush: (_, sender) => {

@@ -5,6 +5,7 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { coverTransition } from './lib/motion';
+import { AddScreen } from './screens/AddScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
 import { AllScreen, FavouritesScreen, TagScreen } from './screens/ListScreens';
 import { ReviewScreen } from './screens/ReviewScreen';
@@ -23,6 +24,7 @@ const getParentRoute = () => rootRoute;
 const routes = [
   createRoute({ getParentRoute, path: '/', component: LibraryScreen }),
   createRoute({ getParentRoute, path: '/review', component: ReviewScreen }),
+  createRoute({ getParentRoute, path: '/add', component: AddScreen }),
   createRoute({ getParentRoute, path: '/all', component: AllScreen }),
   createRoute({ getParentRoute, path: '/favourites', component: FavouritesScreen }),
   createRoute({ getParentRoute, path: '/tag/$tag', component: TagScreen }),
